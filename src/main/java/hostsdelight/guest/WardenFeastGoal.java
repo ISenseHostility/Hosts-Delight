@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -121,13 +122,14 @@ public class WardenFeastGoal extends Goal {
         if (distance > reach || Math.abs(warden.getY() - current.getBlockPos().getY()) > 2.0) {
             walkTo(current);
         } else {
-            eat(state, current, plate);
+            eat(state, feast.host(), current, plate);
         }
     }
 
     private void finish(WardenFeast feast) {
         if (eaten > 0 && lastTable != null) {
             leaveGift((ServerLevel) warden.level(), lastTable);
+            Guestbooks.of(warden.getServer()).write(feast.host(), book -> book.addVisit(Guestbook.WARDEN));
             feast.end(EndReason.FINISHED, null);
         } else if (!outOfReach.isEmpty()) {
             feast.end(EndReason.NOBODY_CAME, null);
@@ -146,7 +148,7 @@ public class WardenFeastGoal extends Goal {
         }
     }
 
-    private void eat(GuestState state, SupperTableBlockEntity table, Vec3 plate) {
+    private void eat(GuestState state, UUID host, SupperTableBlockEntity table, Vec3 plate) {
         ServerLevel level = (ServerLevel) warden.level();
         warden.getNavigation().stop();
         if (state.phase() != GuestState.Phase.SEATED) {
@@ -160,6 +162,7 @@ public class WardenFeastGoal extends Goal {
         if (++eating >= EAT_TICKS) {
             eating = 0;
             eaten++;
+            Guestbooks.of(level.getServer()).write(host, book -> book.addDish(Guestbook.WARDEN, Guestbooks.id(dish)));
             lastTable = table;
             ItemStack container = Gifts.emptyContainer(table.takeDish(), warden);
             if (!container.isEmpty()) {

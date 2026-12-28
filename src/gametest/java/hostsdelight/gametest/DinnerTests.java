@@ -443,7 +443,7 @@ public class DinnerTests {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("supper_table", "dining_chair", "candelabra", "dinner_bell",
                 "cooking/leftover_hash", "cooking/moonmilk_chowder", "cooking/blazing_chili", "cooking/gunpowder_fizz",
-                "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea")) {
+                "guestbook", "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea")) {
             var recipe = recipes.byKey(HostsDelight.id(id)).orElseThrow(() -> new GameTestAssertException("no recipe " + id));
             Item result = recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem();
             helper.assertTrue(result != Items.AIR, "empty result for " + id);

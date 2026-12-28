@@ -48,18 +48,27 @@ public final class Gifts {
     private static final int OTHER_ARROW_TICKS = 1200;
     private static final ResourceKey<LootTable> ZOMBIE_WITHOUT_CROPS = ResourceKey.create(Registries.LOOT_TABLE, HostsDelight.id("gifts/zombie"));
 
-    /** The gift for a finished dish. A zombie with crops to tend gives its time instead, so its list is empty. */
+    /** The gift for a finished dish. A zombie with crops to tend gives its time instead, so its list is empty. Regulars bring twice as much. */
     static List<ItemStack> from(Dinner dinner, Mob guest, GuestType type, ItemStack dish, boolean willTendCrops) {
+        boolean regular = Guestbooks.isRegularOf(guest, dinner.host());
+        List<ItemStack> gifts = new ArrayList<>(choose(dinner, guest, type, dish, willTendCrops, regular));
+        if (regular) {
+            gifts.forEach(gift -> gift.setCount(Math.min(gift.getCount() * 2, gift.getMaxStackSize())));
+        }
+        return gifts;
+    }
+
+    private static List<ItemStack> choose(Dinner dinner, Mob guest, GuestType type, ItemStack dish, boolean willTendCrops, boolean regular) {
         return switch (type) {
             case ZOMBIE -> willTendCrops ? List.of() : roll(guest, ZOMBIE_WITHOUT_CROPS);
             case SKELETON -> List.of(arrowsFlavouredWith(dish, guest));
             case CREEPER -> List.of(new ItemStack(ModItems.CONTAINED_BURP.get(), guest instanceof Creeper creeper && creeper.isPowered() ? 3 : 1));
             case SPIDER -> List.of(new ItemStack(ModItems.SILK_WRAP.get(), 2 + guest.getRandom().nextInt(3)));
             case ENDERMAN -> Souvenirs.fetch(dinner);
-            case WITCH -> bewitch(dinner);
+            case WITCH -> bewitch(dinner, regular);
             case PHANTOM -> {
                 drinkUpInsomnia(dinner);
-                yield List.of();
+                yield regular ? List.of(new ItemStack(Items.PHANTOM_MEMBRANE)) : List.of();
             }
         };
     }
@@ -95,10 +104,10 @@ public final class Gifts {
     }
 
     /** Stirs a potion effect into another dish on the table, or into a bottle if there is no other dish. */
-    private static List<ItemStack> bewitch(Dinner dinner) {
+    private static List<ItemStack> bewitch(Dinner dinner, boolean regular) {
         RandomSource random = dinner.level().random;
         Holder<MobEffect> seasoning = BuiltInRegistries.MOB_EFFECT.getRandomElementOf(ModTags.WITCH_SEASONINGS, random).orElse(MobEffects.LUCK);
-        MobEffectInstance effect = new MobEffectInstance(seasoning, seasoning.value().isInstantenous() ? 1 : SEASONING_TICKS);
+        MobEffectInstance effect = new MobEffectInstance(seasoning, seasoning.value().isInstantenous() ? 1 : regular ? SEASONING_TICKS * 2 : SEASONING_TICKS);
 
         List<SupperTableBlockEntity> plates = new ArrayList<>(dinner.tables().stream()
                 .filter(table -> table.getDish().has(DataComponents.FOOD) && !table.getDish().has(ModComponents.BEWITCHED)).toList());

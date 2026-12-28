@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -46,6 +47,7 @@ public final class GuestEvents {
         if (!(event.getEntity() instanceof Mob guest) || guest.level().isClientSide || !(event.getSource().getEntity() instanceof Player player)) {
             return;
         }
+        Guestbooks.strikeOff(guest, player);
         GuestState state = GuestState.of(guest);
         if (!state.isActive()) {
             return;
@@ -55,6 +57,18 @@ public final class GuestEvents {
             dinner.end(EndReason.ATTACKED, player, guest.getDisplayName());
         } else {
             AttendDinnerGoal.release(guest, 0);
+        }
+    }
+
+    /** Guests who burn up or lose a fight can come again. Only a player can make sure that they do not. */
+    @SubscribeEvent
+    static void buryGuests(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Mob guest && !guest.level().isClientSide && GuestType.of(guest) != null) {
+            if (event.getSource().getEntity() instanceof Player) {
+                Guestbooks.bury(guest);
+            } else {
+                Guestbooks.mourn(guest);
+            }
         }
     }
 

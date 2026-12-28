@@ -1,6 +1,7 @@
 package hostsdelight.guest;
 
 import hostsdelight.registry.ModTags;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -22,21 +23,31 @@ import net.minecraft.world.phys.AABB;
  * The Warden is not one of them: it does not share a table, so it has a {@link WardenFeast} of its own.
  */
 public enum GuestType {
-    ZOMBIE(EntityType.ZOMBIE, EntityType.HUSK),
-    SKELETON(EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED),
-    CREEPER(EntityType.CREEPER),
-    SPIDER(EntityType.SPIDER, EntityType.CAVE_SPIDER),
-    ENDERMAN(EntityType.ENDERMAN),
-    WITCH(EntityType.WITCH),
-    PHANTOM(EntityType.PHANTOM);
+    ZOMBIE("Mortimer Gladys Barnaby Edith Rupert Agnes Cuthbert Mildred Norbert Prudence Ambrose Winifred",
+            EntityType.ZOMBIE, EntityType.HUSK),
+    SKELETON("Ossian Tibia Humphrey Clavicle Marrow Femke Rattles Calder Sternum Ulna Yorick Patella",
+            EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED),
+    CREEPER("Fizz Fuse Sizzle Basil Ember Hiss Moss Crackle Pip Sprig Boomer Fern",
+            EntityType.CREEPER),
+    SPIDER("Dewdrop Lacey Octavia Weaver Skitter Bobbin Thimble Silky Webster Charity Knit Tangle",
+            EntityType.SPIDER, EntityType.CAVE_SPIDER),
+    ENDERMAN("Umber Longfellow Violet Void Slim Eclipse Pearl Hollow Wander Nightshade Dusk Lanky",
+            EntityType.ENDERMAN),
+    WITCH("Hazel Bramble Endora Nettle Wortle Brunhilda Mugwort Sorrel Tansy Elderberry Morwenna Thistle",
+            EntityType.WITCH),
+    PHANTOM("Drowsy Gale Zephyr Nimbus Swoop Lull Mistral Snooze Kite Moonbeam Drift Yawn",
+            EntityType.PHANTOM);
 
     private static final double CAT_SCARE_RANGE = 6.0;
 
+    /** What regulars of this kind may turn out to be called. */
+    private final List<String> names;
     private final Set<EntityType<?>> mobs;
     private final TagKey<Item> likes;
     private final TagKey<Item> hates;
 
-    GuestType(EntityType<?>... mobs) {
+    GuestType(String names, EntityType<?>... mobs) {
+        this.names = List.of(names.split(" "));
         this.mobs = Set.of(mobs);
         this.likes = ModTags.item("guest_likes/" + id());
         this.hates = ModTags.item("guest_hates/" + id());
@@ -44,8 +55,13 @@ public enum GuestType {
 
     @Nullable
     public static GuestType of(Entity entity) {
+        return of(entity.getType());
+    }
+
+    @Nullable
+    public static GuestType of(EntityType<?> mob) {
         for (GuestType type : values()) {
-            if (type.mobs.contains(entity.getType())) {
+            if (type.mobs.contains(mob)) {
                 return type;
             }
         }
@@ -63,6 +79,10 @@ public enum GuestType {
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
+    }
+
+    List<String> names() {
+        return names;
     }
 
     public boolean likes(ItemStack dish) {

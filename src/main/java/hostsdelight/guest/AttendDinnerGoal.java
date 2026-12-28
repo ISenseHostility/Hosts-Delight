@@ -55,6 +55,7 @@ public class AttendDinnerGoal extends Goal {
     private static final int EAT_TICKS = 60;
     private static final int HUNGRY_LIMIT = 100;
     private static final int LEAVE_TICKS = 300;
+    private static final int LEAVE_AT_DAWN_TICKS = 40;
     private static final int FLY_OFF_TICKS = 60;
     private static final int SHOT_INTERVAL = 25;
     private static final int TEND_RADIUS = 12;
@@ -236,6 +237,7 @@ public class AttendDinnerGoal extends Goal {
         if (ticks >= LOOK_AT_PLATES_AT && ticks % 10 == 0) {
             ItemStack insult = dinner.findHatedDish(type);
             if (!insult.isEmpty()) {
+                Guestbooks.addInsult(dinner, type, insult);
                 dinner.end(EndReason.INSULTED, null, mob.getDisplayName(), insult.getHoverName());
                 return;
             }
@@ -278,6 +280,7 @@ public class AttendDinnerGoal extends Goal {
         ItemStack dish = table.takeDish();
         boolean hasCrops = type == GuestType.ZOMBIE && findCrop(state.candles()) != null;
 
+        Guestbooks.addMeal(dinner, mob, dish);
         List<ItemStack> leaving = new ArrayList<>(Gifts.from(dinner, mob, type, dish, hasCrops));
         ItemStack container = Gifts.emptyContainer(dish, mob);
         if (!container.isEmpty()) {
@@ -322,7 +325,9 @@ public class AttendDinnerGoal extends Goal {
             flyTowards(phantom, table.add(0.0, 30.0, 0.0));
             return;
         }
-        if (mob instanceof Phantom || ticks > LEAVE_TICKS || !mob.position().closerThan(table, HostsConfig.TRUCE_RADIUS.get() + 8)) {
+        // Regulars are off before the sun can hurt them.
+        int patience = mob.level().isDay() ? LEAVE_AT_DAWN_TICKS : LEAVE_TICKS;
+        if (mob instanceof Phantom || ticks > patience || !mob.position().closerThan(table, HostsConfig.TRUCE_RADIUS.get() + 8)) {
             release(mob, FED_CALM_TICKS);
         } else if (mob instanceof PathfinderMob walker && mob.getNavigation().isDone() && ticks % 10 == 1) {
             Vec3 away = DefaultRandomPos.getPosAway(walker, 16, 7, table);
@@ -354,7 +359,7 @@ public class AttendDinnerGoal extends Goal {
             grow((ServerLevel) mob.level(), crop);
             mob.swing(InteractionHand.MAIN_HAND);
             crop = null;
-            restTicks = TEND_INTERVAL;
+            restTicks = Guestbooks.isRegular(mob) ? TEND_INTERVAL / 2 : TEND_INTERVAL;
         } else if (++cropTicks > TEND_GIVE_UP) {
             crop = null;
             restTicks = TEND_INTERVAL;
@@ -394,7 +399,18 @@ public class AttendDinnerGoal extends Goal {
         level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, pos, 5);
     }
 
-    /** Ends a mob's evening and gives it its old life back, after leaving people alone for {@code calmTicks}. */
+    /** Has a guest get up and walk off, whatever it was doing. */
+    static void walkHome(Mob mob) {
+        if (mob.getVehicle() instanceof SeatEntity) {
+            mob.stopRiding();
+        }
+        GuestState.of(mob).with(GuestState.Phase.LEAVING).applyTo(mob);
+    }
+
+    /**
+     * Ends a mob's evening and gives it its old life back, after leaving people alone for {@code calmTicks}.
+     * Regulars slip away into the night instead, and come back when the bell calls them. A name tag makes them stay.
+     */
     static void release(Mob mob, int calmTicks) {
         if (mob.getVehicle() instanceof SeatEntity) {
             mob.stopRiding();
@@ -402,5 +418,9 @@ public class AttendDinnerGoal extends Goal {
         forgetWay(mob);
         mob.getNavigation().stop();
         (calmTicks > 0 ? GuestState.calm(mob.level().getGameTime() + calmTicks) : GuestState.NONE).applyTo(mob);
+        if (calmTicks > 0 && mob.level() instanceof ServerLevel level && !mob.isPersistenceRequired() && Guestbooks.isRegular(mob)) {
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
+            mob.discard();
+        }
     }
 }

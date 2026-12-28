@@ -24,7 +24,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,7 +108,10 @@ public class Dinner {
 
     /** Runs once a second while the dinner lasts. */
     protected void serve() {
-        invite();
+        if (!callBack()) {
+            invite();
+        }
+        layNapkins();
         endIfOver();
     }
 
@@ -135,6 +140,58 @@ public class Dinner {
     private boolean isMyGuest(Entity entity) {
         GuestState state = GuestState.of(entity);
         return state.isDining() && state.candles().equals(candles);
+    }
+
+    /**
+     * Has one of the host's earlier guests walk in, if there is a chair and a dish for them. Strangers wait until everyone
+     * who can come has come. Returns whether someone is on the way.
+     */
+    private boolean callBack() {
+        List<BlockPos> chairs = guests.size() < HostsConfig.MAX_GUESTS.get() ? freeServedChairs() : List.of();
+        if (chairs.isEmpty()) {
+            return false;
+        }
+        for (KnownGuest known : Guestbooks.of(level.getServer()).read(host).expected(level.dimension(), Dinners.tonight(level))) {
+            GuestType type = GuestType.of(known.type());
+            if (type == null || declined.getOrDefault(known.id(), 0) > age || level.getEntity(known.id()) != null) {
+                continue;
+            }
+            BlockPos chair = chairs.stream().filter(pos -> type.likes(dishAt(level, pos)) && type.wouldSitAt(level, pos)).findFirst().orElse(null);
+            if (chair == null) {
+                continue;
+            }
+            declined.put(known.id(), age + ASK_AGAIN_AFTER); // Even if it comes: should it get lost on the way, it does not try again at once.
+            Mob mob = Homecoming.bring(level, known, candles, chair);
+            if (mob != null) {
+                GuestState.invited(candles, chair).applyTo(mob);
+                if (level.addFreshEntity(mob)) {
+                    guests.put(mob.getUUID(), chair);
+                    lastActivity = age;
+                    if (known.isRegular()) {
+                        tell(Component.translatable("hostsdelight.regular.coming", known.displayName()));
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    }
+
+    /** Puts every regular's own napkin beside the plate that is kept for them. */
+    private void layNapkins() {
+        Guestbook book = Guestbooks.of(level.getServer()).read(host);
+        Map<BlockPos, DyeColor> napkins = new HashMap<>();
+        guests.forEach((id, chair) -> {
+            KnownGuest known = book.get(id);
+            SupperTableBlockEntity table = tableAt(level, chair);
+            if (known != null && known.isRegular() && table != null) {
+                napkins.put(table.getBlockPos(), known.regular().get().napkin());
+            }
+        });
+        for (SupperTableBlockEntity table : tables()) {
+            table.setNapkin(napkins.get(table.getBlockPos()));
+        }
     }
 
     private void invite() {
@@ -227,7 +284,7 @@ public class Dinner {
         return ItemStack.EMPTY;
     }
 
-    /** Rolls once per meeting for a fight between a skeleton and a creeper who sit side by side. */
+    /** Rolls once per meeting for a fight between a skeleton and a creeper who sit side by side. Regulars are above that. */
     void maybeQuarrel(Mob newcomer) {
         GuestType type = GuestType.of(newcomer);
         BlockPos chair = GuestState.of(newcomer).chair();
@@ -238,7 +295,8 @@ public class Dinner {
             }
             GuestType other = GuestType.of(neighbor);
             boolean rivals = type == GuestType.SKELETON && other == GuestType.CREEPER || type == GuestType.CREEPER && other == GuestType.SKELETON;
-            if (rivals && level.random.nextDouble() < HostsConfig.QUARREL_CHANCE.get()) {
+            boolean friends = Guestbooks.isRegularOf(newcomer, host) || Guestbooks.isRegularOf(neighbor, host);
+            if (rivals && !friends && level.random.nextDouble() < HostsConfig.QUARREL_CHANCE.get()) {
                 Mob skeleton = type == GuestType.SKELETON ? newcomer : neighbor;
                 Mob creeper = skeleton == newcomer ? neighbor : newcomer;
                 quarrels.putIfAbsent(skeleton.getUUID(), creeper.getUUID());
@@ -349,8 +407,8 @@ public class Dinner {
     public void finish(EndReason reason, @Nullable LivingEntity offender, Object... messageArgs) {
         for (UUID id : List.copyOf(guests.keySet())) {
             if (level.getEntity(id) instanceof Mob guest && isMyGuest(guest)) {
-                if (reason.breaksTruce()) {
-                    LivingEntity target = offender != null ? offender : level.getNearestPlayer(guest.getX(), guest.getY(), guest.getZ(), 16.0, EntitySelector.NO_CREATIVE_OR_SPECTATOR);
+                LivingEntity target = offender != null ? offender : level.getNearestPlayer(guest.getX(), guest.getY(), guest.getZ(), 16.0, EntitySelector.NO_CREATIVE_OR_SPECTATOR);
+                if (reason.breaksTruce() && !Guestbooks.isRegularOf(guest, target instanceof Player player ? player.getUUID() : host)) {
                     turnOn(guest, target);
                 } else {
                     sendHome(guest);
@@ -358,6 +416,7 @@ public class Dinner {
             }
         }
         guests.clear();
+        tables().forEach(table -> table.setNapkin(null));
 
         tell(reason.message(messageArgs));
         if (reason.breaksTruce()) {
@@ -367,7 +426,11 @@ public class Dinner {
     }
 
     protected void sendHome(Mob guest) {
-        AttendDinnerGoal.release(guest, AttendDinnerGoal.POLITE_CALM_TICKS);
+        if (Guestbooks.isRegular(guest)) {
+            AttendDinnerGoal.walkHome(guest);
+        } else {
+            AttendDinnerGoal.release(guest, AttendDinnerGoal.POLITE_CALM_TICKS);
+        }
     }
 
     protected void turnOn(Mob guest, @Nullable LivingEntity target) {

@@ -28,6 +28,21 @@ Food tooltips say which guests like a dish and which would be insulted by it.
 
 Creepers and phantoms will not take a chair with a cat within 6 blocks. Phantoms also need open sky above the chair, and endermen will not sit out in the rain. Witches ignore the bell during a raid. A skeleton and a creeper seated side by side may fight, and a creeper that loses drops a music disc.
 
+## Regulars and the Guestbook
+
+Everyone who eats at your table is remembered. When you ring the bell on a later night and there is a free chair with something they like, they walk in out of the dark again, even if they burnt up or despawned in the meantime. They only appear where monsters could spawn, so a well-lit home stays safe, but leave them some darkness 12 to 32 blocks out.
+
+A guest who has eaten with you on **3 different nights** becomes a **regular**. A regular:
+
+- gets a name and a napkin of its own, laid beside its plate,
+- never attacks you again, even when the truce breaks,
+- leaves twice as much. A regular zombie tends crops twice as fast, a witch's effects last twice as long, and a phantom also leaves a membrane,
+- goes home after dinner, before the sun comes up.
+
+Name a mob with a name tag and it keeps that name as a regular, and stays around after dinner. **Hit a regular and you lose it.** It is also gone for good if any player kills it. If anything else does, it comes back.
+
+The **Guestbook** (a Book and Quill and a Canvas) lists your guests, how close each one is to becoming a regular, and what every kind of guest has enjoyed or taken as an insult. Each player sees their own guests, and losing the book loses nothing. The Warden has a page too, but it is nobody's regular.
+
 ## Dinner with the Warden
 
 In the Deep Dark, nobody answers the bell but the Warden.

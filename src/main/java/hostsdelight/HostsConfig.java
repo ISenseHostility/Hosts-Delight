@@ -11,6 +11,7 @@ public final class HostsConfig {
     public static final ModConfigSpec.IntValue CANDLE_SECONDS;
     public static final ModConfigSpec.IntValue PATIENCE_SECONDS;
     public static final ModConfigSpec.DoubleValue QUARREL_CHANCE;
+    public static final ModConfigSpec.IntValue VISITS_TO_BECOME_REGULAR;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -32,6 +33,9 @@ public final class HostsConfig {
         QUARREL_CHANCE = builder
                 .comment("Chance that a skeleton and a creeper seated side by side start a fight.")
                 .defineInRange("quarrelChance", 0.35, 0.0, 1.0);
+        VISITS_TO_BECOME_REGULAR = builder
+                .comment("On how many different nights a guest has to eat with the same host to become a regular.")
+                .defineInRange("visitsToBecomeRegular", 3, 1, 100);
         SPEC = builder.build();
     }
 

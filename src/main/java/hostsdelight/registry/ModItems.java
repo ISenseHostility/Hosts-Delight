@@ -2,6 +2,7 @@ package hostsdelight.registry;
 
 import hostsdelight.HostsDelight;
 import hostsdelight.item.ContainedBurpItem;
+import hostsdelight.item.GuestbookItem;
 import hostsdelight.item.SilkWrapItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -23,6 +24,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DINING_CHAIR = ITEMS.registerSimpleBlockItem(ModBlocks.DINING_CHAIR);
     public static final DeferredItem<BlockItem> CANDELABRA = ITEMS.registerSimpleBlockItem(ModBlocks.CANDELABRA);
     public static final DeferredItem<BlockItem> DINNER_BELL = ITEMS.registerSimpleBlockItem(ModBlocks.DINNER_BELL);
+
+    public static final DeferredItem<GuestbookItem> GUESTBOOK = ITEMS.registerItem("guestbook", GuestbookItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<Item> LEFTOVER_HASH = ITEMS.register("leftover_hash",
             () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(10).saturationModifier(0.7F)

@@ -60,11 +60,7 @@ public class WardenFeast extends Dinner {
     }
 
     static boolean hasHostedTonight(Player host) {
-        return host.getExistingData(ModAttachments.LAST_WARDEN_FEAST).orElse(-1L) == today(host.level());
-    }
-
-    private static long today(Level level) {
-        return level.getDayTime() / 24000L;
+        return host.getExistingData(ModAttachments.LAST_WARDEN_FEAST).orElse(-1L) == Dinners.tonight(host.level());
     }
 
     static boolean isServed(SupperTableBlockEntity table) {
@@ -104,7 +100,7 @@ public class WardenFeast extends Dinner {
             warden.playSound(SoundEvents.WARDEN_NEARBY_CLOSEST, 5.0F, 1.0F);
             tell(Component.translatable("hostsdelight.warden.coming"));
             if (level().getPlayerByUUID(host()) instanceof Player player) {
-                player.setData(ModAttachments.LAST_WARDEN_FEAST, today(level()));
+                player.setData(ModAttachments.LAST_WARDEN_FEAST, Dinners.tonight(level()));
             }
         }, () -> {
             if (++spawnAttempts >= SPAWN_ATTEMPTS) {

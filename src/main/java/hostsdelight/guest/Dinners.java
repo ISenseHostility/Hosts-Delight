@@ -100,6 +100,11 @@ public final class Dinners {
         }
     }
 
+    /** Counts the nights, so that things can happen once in each. */
+    static long tonight(Level level) {
+        return level.getDayTime() / 24000L;
+    }
+
     /** Whether good manners stop {@code attacker} from going after {@code target}. */
     public static boolean forbidsAttack(Mob attacker, LivingEntity target) {
         GuestState state = GuestState.of(attacker);
@@ -107,6 +112,9 @@ public final class Dinners {
             return true;
         }
         if (state.calmUntil() > attacker.level().getGameTime() && attacker.getLastHurtByMob() != target) {
+            return true;
+        }
+        if (target instanceof Player player && Guestbooks.isRegularOf(attacker, player.getUUID())) {
             return true;
         }
         for (Dinner dinner : in(attacker.level())) {

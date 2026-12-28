@@ -1,10 +1,12 @@
 package hostsdelight.block;
 
 import hostsdelight.registry.ModBlockEntities;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -12,6 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class SupperTableBlockEntity extends BlockEntity {
     private ItemStack dish = ItemStack.EMPTY;
+    /** The napkin of the regular this place is kept for. The dinner lays it anew after a reload, so it is not saved. */
+    @Nullable
+    private DyeColor napkin;
 
     public SupperTableBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SUPPER_TABLE.get(), pos, state);
@@ -37,6 +42,20 @@ public class SupperTableBlockEntity extends BlockEntity {
         }
     }
 
+    @Nullable
+    public DyeColor getNapkin() {
+        return napkin;
+    }
+
+    public void setNapkin(@Nullable DyeColor color) {
+        if (napkin != color) {
+            napkin = color;
+            if (level != null && !level.isClientSide) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -49,6 +68,7 @@ public class SupperTableBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         dish = tag.contains("Dish") ? ItemStack.parseOptional(registries, tag.getCompound("Dish")) : ItemStack.EMPTY;
+        napkin = tag.contains("Napkin") ? DyeColor.byId(tag.getInt("Napkin")) : null;
     }
 
     /** The game ignores an update without anything in it, so an empty plate has to be spelled out. */
@@ -57,6 +77,9 @@ public class SupperTableBlockEntity extends BlockEntity {
         CompoundTag tag = saveWithoutMetadata(registries);
         if (dish.isEmpty()) {
             tag.put("Dish", new CompoundTag());
+        }
+        if (napkin != null) {
+            tag.putInt("Napkin", napkin.getId());
         }
         return tag;
     }

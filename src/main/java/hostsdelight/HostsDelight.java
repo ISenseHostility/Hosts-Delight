@@ -1,6 +1,7 @@
 package hostsdelight;
 
 import hostsdelight.guest.Souvenirs;
+import hostsdelight.network.OpenGuestbookPayload;
 import hostsdelight.registry.ModAttachments;
 import hostsdelight.registry.ModBlockEntities;
 import hostsdelight.registry.ModBlocks;
@@ -29,6 +30,7 @@ public class HostsDelight {
         ModComponents.COMPONENTS.register(modBus);
         ModRecipes.SERIALIZERS.register(modBus);
         modBus.addListener(Souvenirs::registerDataMap);
+        modBus.addListener(OpenGuestbookPayload::register);
         container.registerConfig(ModConfig.Type.COMMON, HostsConfig.SPEC);
     }
 
