@@ -49,18 +49,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(HostsDelight.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class DinnerTests {
-    private static final BlockPos TABLE = new BlockPos(10, 2, 10);
-    private static final BlockPos CHAIR = TABLE.south();
-    private static final BlockPos TABLE_2 = TABLE.east();
-    private static final BlockPos CHAIR_2 = CHAIR.east();
-    private static final BlockPos CANDLES = new BlockPos(10, 2, 7);
-    private static final BlockPos BELL = new BlockPos(12, 2, 7);
-    private static final BlockPos CORNER = new BlockPos(3, 2, 17);
+    static final BlockPos TABLE = new BlockPos(10, 2, 10);
+    static final BlockPos CHAIR = TABLE.south();
+    static final BlockPos TABLE_2 = TABLE.east();
+    static final BlockPos CHAIR_2 = CHAIR.east();
+    static final BlockPos CANDLES = new BlockPos(10, 2, 7);
+    static final BlockPos BELL = new BlockPos(12, 2, 7);
+    static final BlockPos CORNER = new BlockPos(3, 2, 17);
 
-    private static final String NIGHT = "night", DAY = "day", QUARREL = "quarrel", FAR = "far";
+    static final String NIGHT = "night", DAY = "day", QUARREL = "quarrel", FAR = "far";
 
     // Keep each test's bell from reaching the neighbouring tests' mobs.
-    private static void night(ServerLevel level) {
+    static void night(ServerLevel level) {
         level.setDayTime(18000);
         HostsConfig.INVITE_RANGE.set(10);
         HostsConfig.QUARREL_CHANCE.set(0.0);
@@ -398,6 +398,20 @@ public class DinnerTests {
         helper.succeed();
     }
 
+    /** What the players see has to follow, also when the plate becomes empty. */
+    @GameTest(template = "arena", batch = NIGHT)
+    public static void playersSeeThePlateBeingEmptied(GameTestHelper helper) {
+        layTable(helper, new ItemStack(Items.APPLE));
+        SupperTableBlockEntity table = table(helper, TABLE);
+        SupperTableBlockEntity seen = new SupperTableBlockEntity(table.getBlockPos(), table.getBlockState());
+        seen.onDataPacket(null, table.getUpdatePacket(), helper.getLevel().registryAccess());
+        helper.assertTrue(seen.getDish().is(Items.APPLE), "players should see the apple");
+        table.takeDish();
+        seen.onDataPacket(null, table.getUpdatePacket(), helper.getLevel().registryAccess());
+        helper.assertTrue(seen.getDish().isEmpty(), "players should see it being taken, but still see " + seen.getDish());
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", batch = NIGHT)
     public static void burpClearsACubeAndDropsEverything(GameTestHelper helper) {
         floor(helper);
@@ -428,7 +442,8 @@ public class DinnerTests {
     public static void everythingHasARecipe(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("supper_table", "dining_chair", "candelabra", "dinner_bell",
-                "cooking/leftover_hash", "cooking/moonmilk_chowder", "cooking/blazing_chili", "cooking/gunpowder_fizz")) {
+                "cooking/leftover_hash", "cooking/moonmilk_chowder", "cooking/blazing_chili", "cooking/gunpowder_fizz",
+                "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea")) {
             var recipe = recipes.byKey(HostsDelight.id(id)).orElseThrow(() -> new GameTestAssertException("no recipe " + id));
             Item result = recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem();
             helper.assertTrue(result != Items.AIR, "empty result for " + id);
@@ -440,11 +455,11 @@ public class DinnerTests {
 
     // ---- Helpers ----
 
-    private static void floor(GameTestHelper helper) {
+    static void floor(GameTestHelper helper) {
         floor(helper, 21, 21);
     }
 
-    private static void floor(GameTestHelper helper, int sizeX, int sizeZ) {
+    static void floor(GameTestHelper helper, int sizeX, int sizeZ) {
         for (int x = 0; x < sizeX; x++) {
             for (int z = 0; z < sizeZ; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.SMOOTH_STONE);
@@ -452,11 +467,11 @@ public class DinnerTests {
         }
     }
 
-    private static BlockState chairFacing(Direction direction) {
+    static BlockState chairFacing(Direction direction) {
         return ModBlocks.DINING_CHAIR.get().defaultBlockState().setValue(DiningChairBlock.FACING, direction);
     }
 
-    private static void layTable(GameTestHelper helper, ItemStack dish) {
+    static void layTable(GameTestHelper helper, ItemStack dish) {
         floor(helper);
         helper.setBlock(TABLE, ModBlocks.SUPPER_TABLE.get());
         helper.setBlock(CHAIR, chairFacing(Direction.NORTH));
@@ -465,28 +480,36 @@ public class DinnerTests {
         table(helper, TABLE).setDish(dish);
     }
 
-    private static Mob guest(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
+    static Mob guest(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
         return helper.spawn(type, pos);
     }
 
-    private static RingResult ring(GameTestHelper helper) {
-        return Dinners.ring(helper.getLevel(), helper.absolutePos(BELL), helper.makeMockPlayer(GameType.SURVIVAL));
+    static RingResult ring(GameTestHelper helper) {
+        return ring(helper, helper.makeMockPlayer(GameType.SURVIVAL));
     }
 
-    private static void ringSoon(GameTestHelper helper) {
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper), RingResult.STARTED, "bell"));
+    static RingResult ring(GameTestHelper helper, Player host) {
+        return Dinners.ring(helper.getLevel(), helper.absolutePos(BELL), host);
     }
 
-    private static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
+    static void ringSoon(GameTestHelper helper) {
+        ringSoon(helper, helper.makeMockPlayer(GameType.SURVIVAL));
+    }
+
+    static void ringSoon(GameTestHelper helper, Player host) {
+        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+    }
+
+    static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         helper.useBlock(pos, player);
     }
 
-    private static SupperTableBlockEntity table(GameTestHelper helper, BlockPos pos) {
+    static SupperTableBlockEntity table(GameTestHelper helper, BlockPos pos) {
         return helper.getBlockEntity(pos);
     }
 
-    private static CandelabraBlockEntity candelabra(GameTestHelper helper) {
+    static CandelabraBlockEntity candelabra(GameTestHelper helper) {
         return helper.getBlockEntity(CANDLES);
     }
 }

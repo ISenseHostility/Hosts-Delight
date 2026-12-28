@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** Every dinner being held right now, and the rules of the truce. Server side only. */
 public final class Dinners {
@@ -61,10 +62,17 @@ public final class Dinners {
         if (candelabra.getDinner() != null) {
             return RingResult.ALREADY_SERVING;
         }
-        if (!Dinner.hasServedChair(level, candelabra.getBlockPos())) {
+        if (WardenFeast.isHeldAt(level, candelabra.getBlockPos())) {
+            if (WardenFeast.countDishes(level, candelabra.getBlockPos()) < WardenFeast.DISHES) {
+                return RingResult.NEEDS_FEAST;
+            }
+            if (WardenFeast.hasHostedTonight(host)) {
+                return RingResult.WARDEN_FULL;
+            }
+        } else if (!Dinner.hasServedChair(level, candelabra.getBlockPos())) {
             return RingResult.NO_DISHES;
         }
-        candelabra.startDinner(host.getUUID());
+        candelabra.startDinner(host.getUUID(), false);
         return RingResult.STARTED;
     }
 
@@ -78,6 +86,18 @@ public final class Dinners {
             }
         }
         return null;
+    }
+
+    static boolean isWardenAtTable(ServerLevel level) {
+        return in(level).stream().anyMatch(dinner -> dinner instanceof WardenFeast);
+    }
+
+    static void hearNoise(ServerLevel level, Vec3 pos, Player culprit) {
+        for (Dinner dinner : List.copyOf(in(level))) {
+            if (dinner instanceof WardenFeast feast) {
+                feast.hear(pos, culprit);
+            }
+        }
     }
 
     /** Whether good manners stop {@code attacker} from going after {@code target}. */

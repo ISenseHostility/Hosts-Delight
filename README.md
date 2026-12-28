@@ -19,14 +19,32 @@ Food tooltips say which guests like a dish and which would be insulted by it.
 | Zombie, Husk | Stews and hearty meals, Leftover Hash | Rotten flesh, dog food | Tends crops near the table until dawn, or leaves a small gift if there are none |
 | Skeleton, Stray, Bogged | Milky food, suspicious stew, Moonmilk Chowder | Bone broth | 8 arrows carrying the effect of the meal |
 | Creeper | Spicy or fizzy food: Blazing Chili, Gunpowder Fizz, apple cider, nether salad | Raw fish (it smells of cats) | A Contained Burp (3 from a charged creeper), which clears a 3x3x3 hole and drops every block |
+| Spider, Cave Spider | Sticky sweets: Sticky Bun, honey, cookies, pie slices | Spider eyes | 2 to 4 Silk Wraps |
+| Enderman | Fruit and chorus: Chorus Compote, fruit salad, melon juice | Anything with pumpkin | 8 blocks or plants from an overworld biome the host has never visited (any biome once they have seen them all) |
+| Witch | Anything odd: Swamp Gumbo, suspicious stew, pufferfish, poisonous potatoes | Milk | Stirs a random potion effect into another dish on the tables, or leaves a potion if there is none |
+| Phantom | Warm drinks: Lullaby Tea, hot cocoa | Raw fish | Resets the insomnia of the host and everyone at the table |
 
-Creepers will not take a chair with a cat within 6 blocks. A skeleton and a creeper seated side by side may fight, and a creeper that loses drops a music disc.
+**Silk Wrap:** craft one with up to 8 of the same meal, and those meals stack to 64.
+
+Creepers and phantoms will not take a chair with a cat within 6 blocks. Phantoms also need open sky above the chair, and endermen will not sit out in the rain. Witches ignore the bell during a raid. A skeleton and a creeper seated side by side may fight, and a creeper that loses drops a music disc.
+
+## Dinner with the Warden
+
+In the Deep Dark, nobody answers the bell but the Warden.
+
+1. Serve at least 5 different meals on tables within 8 blocks of the candelabra. Anything in Farmer's Delight's `meals` tag counts, and no chairs are needed.
+2. Ring the bell at night, as for any dinner. The Warden climbs out of the ground and eats every meal.
+3. **Keep quiet.** Any sound a player makes within 16 blocks of the candelabra counts, if a Warden could hear it. It forgives two and comes for you on the third. Sneaking and wool help, as they always do.
+4. When the last plate is empty it leaves 2 to 4 echo shards, a sculk catalyst and one rare find, such as a Swift Sneak book or an armor trim.
+
+Each player can host the Warden once a night.
 
 ## The truce
 
 No mob will go after anyone within 8 blocks of the candelabra while dinner is on. It ends badly if:
 
 - you hurt a guest,
+- you make a third noise at the Warden's table,
 - the candles go out (a set burns for 5 minutes; replace burnt ones with any candle),
 - a guest is left sitting in front of an empty plate, or
 - a guest sees something insulting on any of the tables.
@@ -36,8 +54,11 @@ Guests who got their meal leave people alone for 5 minutes, unless you hit them.
 ## Changing things
 
 - **Settings:** `config/hostsdelight-common.toml`, or the in-game mod list.
-- **Tastes:** the item tags `hostsdelight:guest_likes/<guest>` and `hostsdelight:guest_hates/<guest>`, where `<guest>` is `zombie`, `skeleton` or `creeper`. Use a datapack to add food from other mods.
-- **Zombie gifts:** the loot table `hostsdelight:gifts/zombie`.
+- **Tastes:** the item tags `hostsdelight:guest_likes/<guest>` and `hostsdelight:guest_hates/<guest>`, where `<guest>` is `zombie`, `skeleton`, `creeper`, `spider`, `enderman`, `witch` or `phantom`. Use a datapack to add food from other mods.
+- **The Warden's feast:** the item tag `hostsdelight:warden_feast`.
+- **Zombie and Warden gifts:** the loot tables `hostsdelight:gifts/zombie` and `hostsdelight:gifts/warden`.
+- **Witch effects:** the mob effect tag `hostsdelight:witch_seasonings`.
+- **Enderman gifts:** the biome data map `hostsdelight:enderman_souvenirs`. It works for the overworld biomes that the Adventuring Time advancement tracks.
 
 ## Building
 

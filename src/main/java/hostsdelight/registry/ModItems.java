@@ -2,6 +2,7 @@ package hostsdelight.registry;
 
 import hostsdelight.HostsDelight;
 import hostsdelight.item.ContainedBurpItem;
+import hostsdelight.item.SilkWrapItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
@@ -40,8 +41,27 @@ public final class ModItems {
                     .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).alwaysEdible()
                             .effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 900), 1.0F).build()), true));
 
+    public static final DeferredItem<Item> STICKY_BUN = ITEMS.register("sticky_bun",
+            () -> new ConsumableItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(6).saturationModifier(0.5F)
+                    .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 900), 1.0F).build()), true));
+
+    public static final DeferredItem<Item> CHORUS_COMPOTE = ITEMS.register("chorus_compote",
+            () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(7).saturationModifier(0.6F)
+                    .effect(() -> new MobEffectInstance(MobEffects.JUMP, 1200), 1.0F)), true));
+
+    public static final DeferredItem<Item> SWAMP_GUMBO = ITEMS.register("swamp_gumbo",
+            () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(9).saturationModifier(0.7F)
+                    .effect(() -> new MobEffectInstance(MobEffects.WATER_BREATHING, 1800), 1.0F)), true));
+
+    public static final DeferredItem<Item> LULLABY_TEA = ITEMS.register("lullaby_tea",
+            () -> new DrinkableItem(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE).stacksTo(16)
+                    .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).alwaysEdible()
+                            .effect(() -> new MobEffectInstance(MobEffects.SLOW_FALLING, 1200), 1.0F).build()), true));
+
     public static final DeferredItem<ContainedBurpItem> CONTAINED_BURP = ITEMS.registerItem("contained_burp", ContainedBurpItem::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+    public static final DeferredItem<SilkWrapItem> SILK_WRAP = ITEMS.registerItem("silk_wrap", SilkWrapItem::new);
 
     private static Item.Properties bowlFood(FoodProperties.Builder food) {
         return new Item.Properties().craftRemainder(Items.BOWL).stacksTo(16).food(food.build());

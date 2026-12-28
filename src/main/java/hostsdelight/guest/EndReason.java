@@ -12,7 +12,9 @@ public enum EndReason {
     CANDLES_OUT(true),
     ATTACKED(true),
     INSULTED(true),
-    NO_FOOD(true);
+    NO_FOOD(true),
+    /** Someone could not keep quiet at the Warden's table. */
+    NOISE(true);
 
     private final boolean breaksTruce;
 

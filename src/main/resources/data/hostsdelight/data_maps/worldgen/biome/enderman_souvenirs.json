@@ -1,0 +1,350 @@
+{
+  "values": {
+    "minecraft:badlands": {
+      "items": [
+        "minecraft:red_sand",
+        "minecraft:red_sandstone",
+        "minecraft:terracotta",
+        "minecraft:orange_terracotta"
+      ]
+    },
+    "minecraft:bamboo_jungle": {
+      "items": [
+        "minecraft:bamboo_block",
+        "minecraft:podzol",
+        "minecraft:jungle_log"
+      ]
+    },
+    "minecraft:beach": {
+      "items": [
+        "minecraft:sand",
+        "minecraft:sandstone"
+      ]
+    },
+    "minecraft:birch_forest": {
+      "items": [
+        "minecraft:birch_log",
+        "minecraft:birch_sapling",
+        "minecraft:lily_of_the_valley"
+      ]
+    },
+    "minecraft:cherry_grove": {
+      "items": [
+        "minecraft:cherry_log",
+        "minecraft:cherry_sapling",
+        "minecraft:pink_petals"
+      ]
+    },
+    "minecraft:cold_ocean": {
+      "items": [
+        "minecraft:gravel",
+        "minecraft:kelp"
+      ]
+    },
+    "minecraft:dark_forest": {
+      "items": [
+        "minecraft:dark_oak_log",
+        "minecraft:dark_oak_sapling",
+        "minecraft:red_mushroom_block",
+        "minecraft:brown_mushroom_block"
+      ]
+    },
+    "minecraft:deep_cold_ocean": {
+      "items": [
+        "minecraft:prismarine",
+        "minecraft:kelp"
+      ]
+    },
+    "minecraft:deep_dark": {
+      "items": [
+        "minecraft:sculk",
+        "minecraft:deepslate"
+      ]
+    },
+    "minecraft:deep_frozen_ocean": {
+      "items": [
+        "minecraft:packed_ice",
+        "minecraft:blue_ice"
+      ]
+    },
+    "minecraft:deep_lukewarm_ocean": {
+      "items": [
+        "minecraft:prismarine_bricks",
+        "minecraft:sea_pickle"
+      ]
+    },
+    "minecraft:deep_ocean": {
+      "items": [
+        "minecraft:prismarine",
+        "minecraft:dark_prismarine"
+      ]
+    },
+    "minecraft:desert": {
+      "items": [
+        "minecraft:sandstone",
+        "minecraft:cactus",
+        "minecraft:chiseled_sandstone"
+      ]
+    },
+    "minecraft:dripstone_caves": {
+      "items": [
+        "minecraft:dripstone_block",
+        "minecraft:pointed_dripstone"
+      ]
+    },
+    "minecraft:eroded_badlands": {
+      "items": [
+        "minecraft:red_sand",
+        "minecraft:yellow_terracotta",
+        "minecraft:white_terracotta"
+      ]
+    },
+    "minecraft:flower_forest": {
+      "items": [
+        "minecraft:allium",
+        "minecraft:azure_bluet",
+        "minecraft:orange_tulip",
+        "minecraft:pink_tulip"
+      ]
+    },
+    "minecraft:forest": {
+      "items": [
+        "minecraft:oak_log",
+        "minecraft:oak_sapling",
+        "minecraft:lilac"
+      ]
+    },
+    "minecraft:frozen_ocean": {
+      "items": [
+        "minecraft:ice",
+        "minecraft:packed_ice"
+      ]
+    },
+    "minecraft:frozen_peaks": {
+      "items": [
+        "minecraft:packed_ice",
+        "minecraft:snow_block"
+      ]
+    },
+    "minecraft:frozen_river": {
+      "items": [
+        "minecraft:ice",
+        "minecraft:clay"
+      ]
+    },
+    "minecraft:grove": {
+      "items": [
+        "minecraft:snow_block",
+        "minecraft:spruce_log"
+      ]
+    },
+    "minecraft:ice_spikes": {
+      "items": [
+        "minecraft:packed_ice",
+        "minecraft:snow_block"
+      ]
+    },
+    "minecraft:jagged_peaks": {
+      "items": [
+        "minecraft:snow_block",
+        "minecraft:stone"
+      ]
+    },
+    "minecraft:jungle": {
+      "items": [
+        "minecraft:jungle_log",
+        "minecraft:cocoa_beans",
+        "minecraft:vine"
+      ]
+    },
+    "minecraft:lukewarm_ocean": {
+      "items": [
+        "minecraft:sand",
+        "minecraft:sea_pickle"
+      ]
+    },
+    "minecraft:lush_caves": {
+      "items": [
+        "minecraft:moss_block",
+        "minecraft:clay",
+        "minecraft:rooted_dirt",
+        "minecraft:big_dripleaf"
+      ]
+    },
+    "minecraft:mangrove_swamp": {
+      "items": [
+        "minecraft:mangrove_log",
+        "minecraft:mud",
+        "minecraft:muddy_mangrove_roots",
+        "minecraft:mangrove_propagule"
+      ]
+    },
+    "minecraft:meadow": {
+      "items": [
+        "minecraft:cornflower",
+        "minecraft:oxeye_daisy",
+        "minecraft:allium"
+      ]
+    },
+    "minecraft:mushroom_fields": {
+      "items": [
+        "minecraft:mycelium",
+        "minecraft:mushroom_stem",
+        "minecraft:red_mushroom_block"
+      ]
+    },
+    "minecraft:ocean": {
+      "items": [
+        "minecraft:gravel",
+        "minecraft:kelp"
+      ]
+    },
+    "minecraft:old_growth_birch_forest": {
+      "items": [
+        "minecraft:birch_log",
+        "minecraft:birch_leaves",
+        "minecraft:lily_of_the_valley"
+      ]
+    },
+    "minecraft:old_growth_pine_taiga": {
+      "items": [
+        "minecraft:podzol",
+        "minecraft:mossy_cobblestone",
+        "minecraft:spruce_log"
+      ]
+    },
+    "minecraft:old_growth_spruce_taiga": {
+      "items": [
+        "minecraft:podzol",
+        "minecraft:mossy_cobblestone",
+        "minecraft:spruce_log"
+      ]
+    },
+    "minecraft:plains": {
+      "items": [
+        "minecraft:dandelion",
+        "minecraft:poppy",
+        "minecraft:oak_log"
+      ]
+    },
+    "minecraft:river": {
+      "items": [
+        "minecraft:clay",
+        "minecraft:sand"
+      ]
+    },
+    "minecraft:savanna": {
+      "items": [
+        "minecraft:acacia_log",
+        "minecraft:acacia_sapling"
+      ]
+    },
+    "minecraft:savanna_plateau": {
+      "items": [
+        "minecraft:acacia_log",
+        "minecraft:acacia_sapling"
+      ]
+    },
+    "minecraft:snowy_beach": {
+      "items": [
+        "minecraft:sand",
+        "minecraft:snow_block"
+      ]
+    },
+    "minecraft:snowy_plains": {
+      "items": [
+        "minecraft:snow_block",
+        "minecraft:ice"
+      ]
+    },
+    "minecraft:snowy_slopes": {
+      "items": [
+        "minecraft:snow_block",
+        "minecraft:spruce_sapling"
+      ]
+    },
+    "minecraft:snowy_taiga": {
+      "items": [
+        "minecraft:spruce_log",
+        "minecraft:snow_block"
+      ]
+    },
+    "minecraft:sparse_jungle": {
+      "items": [
+        "minecraft:jungle_log",
+        "minecraft:jungle_sapling",
+        "minecraft:melon"
+      ]
+    },
+    "minecraft:stony_peaks": {
+      "items": [
+        "minecraft:calcite",
+        "minecraft:stone"
+      ]
+    },
+    "minecraft:stony_shore": {
+      "items": [
+        "minecraft:stone",
+        "minecraft:gravel"
+      ]
+    },
+    "minecraft:sunflower_plains": {
+      "items": [
+        "minecraft:sunflower"
+      ]
+    },
+    "minecraft:swamp": {
+      "items": [
+        "minecraft:lily_pad",
+        "minecraft:blue_orchid",
+        "minecraft:vine"
+      ]
+    },
+    "minecraft:taiga": {
+      "items": [
+        "minecraft:spruce_log",
+        "minecraft:spruce_sapling",
+        "minecraft:fern"
+      ]
+    },
+    "minecraft:warm_ocean": {
+      "items": [
+        "minecraft:tube_coral_block",
+        "minecraft:brain_coral_block",
+        "minecraft:bubble_coral_block",
+        "minecraft:fire_coral_block",
+        "minecraft:horn_coral_block"
+      ]
+    },
+    "minecraft:windswept_forest": {
+      "items": [
+        "minecraft:spruce_log",
+        "minecraft:oak_log"
+      ]
+    },
+    "minecraft:windswept_gravelly_hills": {
+      "items": [
+        "minecraft:gravel"
+      ]
+    },
+    "minecraft:windswept_hills": {
+      "items": [
+        "minecraft:gravel",
+        "minecraft:spruce_log"
+      ]
+    },
+    "minecraft:windswept_savanna": {
+      "items": [
+        "minecraft:acacia_log",
+        "minecraft:coarse_dirt"
+      ]
+    },
+    "minecraft:wooded_badlands": {
+      "items": [
+        "minecraft:red_sand",
+        "minecraft:coarse_dirt",
+        "minecraft:brown_terracotta"
+      ]
+    }
+  }
+}

@@ -11,6 +11,9 @@ Every monster addon has you cook the mobs. In this one, you cook for them.
 Set a table at night, light the candles, ring the bell, and see who comes to dinner.
 '''
 
+[[mixins]]
+config = "${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

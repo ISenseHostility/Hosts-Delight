@@ -4,6 +4,7 @@ import hostsdelight.HostsConfig;
 import hostsdelight.guest.Dinner;
 import hostsdelight.guest.Dinners;
 import hostsdelight.guest.EndReason;
+import hostsdelight.guest.WardenFeast;
 import hostsdelight.registry.ModBlockEntities;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -34,7 +35,7 @@ public class CandelabraBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, CandelabraBlockEntity candelabra) {
         if (candelabra.resumeFor != null) {
-            candelabra.startDinner(candelabra.resumeFor);
+            candelabra.startDinner(candelabra.resumeFor, true);
         }
         candelabra.burnt++;
         if (candelabra.burnt % 100 == 0) {
@@ -52,10 +53,13 @@ public class CandelabraBlockEntity extends BlockEntity {
         return dinner;
     }
 
-    public void startDinner(UUID host) {
+    /** @param resumed true when picking up a dinner that was going on before the chunk was unloaded */
+    public void startDinner(UUID host, boolean resumed) {
         resumeFor = null;
         if (level instanceof ServerLevel serverLevel) {
-            dinner = new Dinner(serverLevel, worldPosition, host, this);
+            dinner = WardenFeast.isHeldAt(serverLevel, worldPosition)
+                    ? new WardenFeast(serverLevel, worldPosition, host, this, resumed)
+                    : new Dinner(serverLevel, worldPosition, host, this);
             Dinners.add(dinner);
             setChanged();
         }

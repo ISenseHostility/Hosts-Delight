@@ -3,6 +3,7 @@ package hostsdelight.guest;
 import hostsdelight.HostsConfig;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.block.DiningChairBlock;
+import hostsdelight.block.SupperTableBlock;
 import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.entity.SeatEntity;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,10 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.animal.Cat;
-import net.minecraft.world.entity.animal.Ocelot;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,10 +35,11 @@ import net.minecraft.world.phys.Vec3;
 public class Dinner {
     private static final int VERTICAL_REACH = 3;
     private static final int VERTICAL_INVITE_RANGE = 16;
+    /** Phantoms circle high above their victims. */
+    private static final int PHANTOM_INVITE_HEIGHT = 64;
     private static final int PATHS_PER_ROUND = 4;
     private static final int ASK_AGAIN_AFTER = 200;
     private static final int LINGER_TICKS = 100;
-    private static final double CAT_SCARE_RANGE = 6.0;
 
     private final ServerLevel level;
     private final BlockPos candles;
@@ -47,14 +47,16 @@ public class Dinner {
     private final CandelabraBlockEntity candelabra;
 
     /** Mobs on their way or at the table, and the chair kept for each. */
-    private final Map<UUID, BlockPos> guests = new HashMap<>();
+    protected final Map<UUID, BlockPos> guests = new HashMap<>();
     /** Mobs that could not find a way here, and the dinner tick at which to try them again. */
     private final Map<UUID, Integer> declined = new HashMap<>();
     /** Skeletons that have fallen out with the creeper beside them. */
     private final Map<UUID, UUID> quarrels = new HashMap<>();
-    private int age;
+    protected int age;
     private int lastActivity;
     private boolean anyoneCame;
+    private List<BlockPos> tables = List.of();
+    private int tablesCheckedAt = -1;
 
     public Dinner(ServerLevel level, BlockPos candles, UUID host, CandelabraBlockEntity candelabra) {
         this.level = level;
@@ -98,9 +100,14 @@ public class Dinner {
         }
         if (age % 20 == 0) {
             forgetMissingGuests();
-            invite();
-            endIfOver();
+            serve();
         }
+    }
+
+    /** Runs once a second while the dinner lasts. */
+    protected void serve() {
+        invite();
+        endIfOver();
     }
 
     public void end(EndReason reason, @Nullable LivingEntity offender, Object... messageArgs) {
@@ -139,14 +146,14 @@ public class Dinner {
             return;
         }
         int range = HostsConfig.INVITE_RANGE.get();
-        List<PathfinderMob> mobs = level.getEntitiesOfClass(PathfinderMob.class, new AABB(candles).inflate(range, VERTICAL_INVITE_RANGE, range), this::canInvite);
+        List<Mob> mobs = level.getEntitiesOfClass(Mob.class, new AABB(candles).inflate(range, PHANTOM_INVITE_HEIGHT, range), this::canInvite);
         mobs.sort(Comparator.comparingDouble(mob -> mob.distanceToSqr(Vec3.atCenterOf(candles))));
 
         int paths = 0;
-        for (PathfinderMob mob : mobs) {
+        for (Mob mob : mobs) {
             GuestType type = GuestType.of(mob);
             for (BlockPos chair : chairs) {
-                if (!type.likes(dishAt(level, chair)) || type == GuestType.CREEPER && catNear(chair)) {
+                if (!type.likes(dishAt(level, chair)) || !type.wouldSitAt(level, chair)) {
                     continue;
                 }
                 if (++paths > PATHS_PER_ROUND) {
@@ -169,16 +176,16 @@ public class Dinner {
         }
     }
 
-    private boolean canInvite(PathfinderMob mob) {
+    private boolean canInvite(Mob mob) {
+        GuestType type = GuestType.of(mob);
+        if (type == null || type != GuestType.PHANTOM && Math.abs(mob.getY() - candles.getY()) > VERTICAL_INVITE_RANGE
+                || mob instanceof Raider raider && raider.hasActiveRaid()) {
+            return false;
+        }
         GuestState state = GuestState.of(mob);
-        return GuestType.of(mob) != null && mob.isAlive() && !mob.isNoAi() && !mob.isPassenger() && !mob.isVehicle()
+        return mob.isAlive() && !mob.isNoAi() && !mob.isPassenger() && !mob.isVehicle()
                 && !state.isActive() && state.calmUntil() <= level.getGameTime()
                 && declined.getOrDefault(mob.getUUID(), 0) <= age;
-    }
-
-    private boolean catNear(BlockPos chair) {
-        AABB area = new AABB(chair).inflate(CAT_SCARE_RANGE);
-        return !level.getEntitiesOfClass(Cat.class, area).isEmpty() || !level.getEntitiesOfClass(Ocelot.class, area).isEmpty();
     }
 
     private void endIfOver() {
@@ -212,8 +219,8 @@ public class Dinner {
 
     /** Any dish on the tables that would insult this kind of guest, or an empty stack. */
     ItemStack findHatedDish(GuestType type) {
-        for (BlockPos pos : reach(level, candles)) {
-            if (level.getBlockEntity(pos) instanceof SupperTableBlockEntity table && type.hates(table.getDish())) {
+        for (SupperTableBlockEntity table : tables()) {
+            if (type.hates(table.getDish())) {
                 return table.getDish();
             }
         }
@@ -260,6 +267,45 @@ public class Dinner {
 
     // ---- The room ----
 
+    /** Every supper table within reach of the candles. Looked up at most twice a second, since all the guests ask. */
+    List<SupperTableBlockEntity> tables() {
+        if (tablesCheckedAt < 0 || age - tablesCheckedAt >= 10) {
+            tables = tablesNear(level, candles).stream().map(table -> table.getBlockPos()).toList();
+            tablesCheckedAt = age;
+        }
+        List<SupperTableBlockEntity> found = new ArrayList<>();
+        for (BlockPos pos : tables) {
+            if (level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) {
+                found.add(table);
+            }
+        }
+        return found;
+    }
+
+    static List<SupperTableBlockEntity> tablesNear(Level level, BlockPos candles) {
+        List<SupperTableBlockEntity> found = new ArrayList<>();
+        for (BlockPos pos : reach(level, candles)) {
+            if (level.getBlockState(pos).getBlock() instanceof SupperTableBlock && level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) {
+                found.add(table);
+            }
+        }
+        return found;
+    }
+
+    /** Whether a guest is sitting at, or on the way to, this plate. */
+    boolean isSpokenFor(SupperTableBlockEntity table) {
+        return guests.values().stream().anyMatch(chair -> tableAt(level, chair) == table);
+    }
+
+    /** Shows a line to the host and to everyone at the table. */
+    void tell(Component message) {
+        for (ServerPlayer player : level.players()) {
+            if (covers(player) || player.getUUID().equals(host) && player.distanceToSqr(Vec3.atCenterOf(candles)) < 64 * 64) {
+                player.displayClientMessage(message, true);
+            }
+        }
+    }
+
     private List<BlockPos> freeServedChairs() {
         List<BlockPos> chairs = servedChairs(level, candles);
         chairs.removeIf(chair -> guests.containsValue(chair) || SeatEntity.isTaken(level, chair));
@@ -302,28 +348,32 @@ public class Dinner {
     /** Sends everyone home, or sends them after the host. Only the candelabra calls this, once it has let go of the dinner. */
     public void finish(EndReason reason, @Nullable LivingEntity offender, Object... messageArgs) {
         for (UUID id : List.copyOf(guests.keySet())) {
-            if (level.getEntity(id) instanceof PathfinderMob guest && isMyGuest(guest)) {
+            if (level.getEntity(id) instanceof Mob guest && isMyGuest(guest)) {
                 if (reason.breaksTruce()) {
-                    AttendDinnerGoal.release(guest, 0);
                     LivingEntity target = offender != null ? offender : level.getNearestPlayer(guest.getX(), guest.getY(), guest.getZ(), 16.0, EntitySelector.NO_CREATIVE_OR_SPECTATOR);
-                    if (target != null && guest.canAttack(target)) {
-                        guest.setTarget(target);
-                    }
+                    turnOn(guest, target);
                 } else {
-                    AttendDinnerGoal.release(guest, AttendDinnerGoal.POLITE_CALM_TICKS);
+                    sendHome(guest);
                 }
             }
         }
         guests.clear();
 
-        for (ServerPlayer player : level.players()) {
-            if (covers(player) || player.getUUID().equals(host) && player.distanceToSqr(Vec3.atCenterOf(candles)) < 64 * 64) {
-                player.displayClientMessage(reason.message(messageArgs), true);
-            }
-        }
+        tell(reason.message(messageArgs));
         if (reason.breaksTruce()) {
             level.playSound(null, candles, SoundEvents.ENDERMAN_STARE, SoundSource.HOSTILE, 1.0F, 0.7F);
             candelabra.goOut(true);
+        }
+    }
+
+    protected void sendHome(Mob guest) {
+        AttendDinnerGoal.release(guest, AttendDinnerGoal.POLITE_CALM_TICKS);
+    }
+
+    protected void turnOn(Mob guest, @Nullable LivingEntity target) {
+        AttendDinnerGoal.release(guest, 0);
+        if (target != null && guest.canAttack(target)) {
+            guest.setTarget(target);
         }
     }
 }

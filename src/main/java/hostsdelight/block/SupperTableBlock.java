@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -127,6 +128,7 @@ public class SupperTableBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide) {
             table.setDish(stack.consumeAndReturn(1, player));
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             level.playSound(null, pos, SoundEvents.DECORATED_POT_PLACE, SoundSource.BLOCKS, 0.6F, 1.4F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -139,6 +141,7 @@ public class SupperTableBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide) {
             player.setItemInHand(InteractionHand.MAIN_HAND, table.takeDish());
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             level.playSound(null, pos, SoundEvents.DECORATED_POT_HIT, SoundSource.BLOCKS, 0.6F, 1.4F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

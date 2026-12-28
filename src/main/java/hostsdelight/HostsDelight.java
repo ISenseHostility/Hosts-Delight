@@ -1,11 +1,14 @@
 package hostsdelight;
 
+import hostsdelight.guest.Souvenirs;
 import hostsdelight.registry.ModAttachments;
 import hostsdelight.registry.ModBlockEntities;
 import hostsdelight.registry.ModBlocks;
+import hostsdelight.registry.ModComponents;
 import hostsdelight.registry.ModCreativeTab;
 import hostsdelight.registry.ModEntities;
 import hostsdelight.registry.ModItems;
+import hostsdelight.registry.ModRecipes;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -23,6 +26,9 @@ public class HostsDelight {
         ModEntities.ENTITIES.register(modBus);
         ModAttachments.ATTACHMENTS.register(modBus);
         ModCreativeTab.TABS.register(modBus);
+        ModComponents.COMPONENTS.register(modBus);
+        ModRecipes.SERIALIZERS.register(modBus);
+        modBus.addListener(Souvenirs::registerDataMap);
         container.registerConfig(ModConfig.Type.COMMON, HostsConfig.SPEC);
     }
 

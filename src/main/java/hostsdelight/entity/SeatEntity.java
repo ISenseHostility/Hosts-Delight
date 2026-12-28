@@ -8,8 +8,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,6 +57,18 @@ public class SeatEntity extends Entity {
             ejectPassengers();
             discard();
         }
+    }
+
+    /** Most mobs sit where the game puts them. Endermen would hover on their long legs, and spiders and phantoms would vanish behind the table. */
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        double lift = switch (passenger) {
+            case EnderMan enderman -> -1.3;
+            case Phantom phantom -> 0.6;
+            case Spider spider -> 0.35;
+            default -> 0.0;
+        };
+        return super.getPassengerAttachmentPoint(passenger, dimensions, scale).add(0.0, lift, 0.0);
     }
 
     /** Stand the sitter on the floor beside the chair, away from the table first, rather than on top of the chair. */

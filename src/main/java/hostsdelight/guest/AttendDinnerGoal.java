@@ -5,6 +5,7 @@ import hostsdelight.HostsDelight;
 import hostsdelight.block.DiningChairBlock;
 import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.entity.SeatEntity;
+import hostsdelight.mixin.PhantomAccessor;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -16,14 +17,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -50,12 +55,13 @@ public class AttendDinnerGoal extends Goal {
     private static final int EAT_TICKS = 60;
     private static final int HUNGRY_LIMIT = 100;
     private static final int LEAVE_TICKS = 300;
+    private static final int FLY_OFF_TICKS = 60;
     private static final int SHOT_INTERVAL = 25;
     private static final int TEND_RADIUS = 12;
     private static final int TEND_INTERVAL = 100;
     private static final int TEND_GIVE_UP = 300;
 
-    private final PathfinderMob mob;
+    private final Mob mob;
     private final GuestType type;
     private GuestState.Phase lastPhase = GuestState.Phase.IDLE;
     private int ticks;
@@ -66,7 +72,7 @@ public class AttendDinnerGoal extends Goal {
     private int cropTicks;
     private int restTicks;
 
-    public AttendDinnerGoal(PathfinderMob mob, GuestType type) {
+    public AttendDinnerGoal(Mob mob, GuestType type) {
         this.mob = mob;
         this.type = type;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -100,6 +106,13 @@ public class AttendDinnerGoal extends Goal {
             restTicks = 0;
         }
         ticks++;
+        if (mob instanceof EnderMan enderman && enderman.isCreepy()) {
+            // Someone looked at it. It still opens its mouth when the truce holds it back, so close it again.
+            enderman.setTarget(null);
+        }
+        if (mob instanceof Phantom phantom) {
+            holdStill(phantom);
+        }
         switch (state.phase()) {
             case INVITED -> walkToChair(state);
             case SEATED -> dine(state);
@@ -113,7 +126,10 @@ public class AttendDinnerGoal extends Goal {
     // ---- Arriving ----
 
     /** Lets the mob plan a longer walk than usual, then checks that it can get to the chair. */
-    static boolean canReach(PathfinderMob mob, BlockPos chair) {
+    static boolean canReach(Mob mob, BlockPos chair) {
+        if (mob instanceof Phantom) {
+            return true; // It only picks chairs under open sky, and flies.
+        }
         AttributeInstance range = mob.getAttribute(Attributes.FOLLOW_RANGE);
         if (range != null) {
             range.addOrUpdateTransientModifier(new AttributeModifier(RANGE_MODIFIER, HostsConfig.INVITE_RANGE.get() * 1.5, AttributeModifier.Operation.ADD_VALUE));
@@ -127,7 +143,7 @@ public class AttendDinnerGoal extends Goal {
         return false;
     }
 
-    private static void forgetWay(PathfinderMob mob) {
+    private static void forgetWay(Mob mob) {
         AttributeInstance range = mob.getAttribute(Attributes.FOLLOW_RANGE);
         if (range != null) {
             range.removeModifier(RANGE_MODIFIER);
@@ -159,6 +175,11 @@ public class AttendDinnerGoal extends Goal {
             }
             return;
         }
+        if (mob instanceof Phantom phantom) {
+            boolean overhead = phantom.position().subtract(seat).horizontalDistance() < 4.0;
+            flyTowards(phantom, seat.add(0.0, overhead ? 1.0 : 7.0, 0.0));
+            return;
+        }
         mob.getLookControl().setLookAt(seat.x, seat.y + 1.0, seat.z);
         if (ticks % 20 == 1 && (mob.getNavigation().isDone() || ticks % 100 == 1)) {
             if (ticks == 1) {
@@ -166,6 +187,23 @@ public class AttendDinnerGoal extends Goal {
             }
             mob.getNavigation().moveTo(mob.getNavigation().createPath(chair, distance < 4.0 ? 1 : 2), 1.2);
         }
+    }
+
+    /** Phantoms are steered by a point they chase, not by a path. Pointing it at the phantom itself switches that off. */
+    private static void holdStill(Phantom phantom) {
+        ((PhantomAccessor) phantom).hostsdelight$setMoveTargetPoint(phantom.position());
+    }
+
+    private static void flyTowards(Phantom phantom, Vec3 goal) {
+        Vec3 way = goal.subtract(phantom.position());
+        Vec3 step = way.normalize().scale(Math.min(0.7, way.length() * 0.3));
+        phantom.setDeltaMovement(phantom.getDeltaMovement().lerp(step, 0.3));
+        if (way.horizontalDistance() > 0.5) {
+            float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+            phantom.setYRot(Mth.approachDegrees(phantom.getYRot(), yaw, 10.0F));
+            phantom.setYBodyRot(phantom.getYRot());
+        }
+        phantom.setXRot((float) (-Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG));
     }
 
     // ---- At the table ----
@@ -240,7 +278,7 @@ public class AttendDinnerGoal extends Goal {
         ItemStack dish = table.takeDish();
         boolean hasCrops = type == GuestType.ZOMBIE && findCrop(state.candles()) != null;
 
-        List<ItemStack> leaving = new ArrayList<>(Gifts.from(mob, type, dish, hasCrops));
+        List<ItemStack> leaving = new ArrayList<>(Gifts.from(dinner, mob, type, dish, hasCrops));
         ItemStack container = Gifts.emptyContainer(dish, mob);
         if (!container.isEmpty()) {
             leaving.add(container);
@@ -280,10 +318,14 @@ public class AttendDinnerGoal extends Goal {
 
     private void leave(GuestState state) {
         Vec3 table = Vec3.atCenterOf(state.candles());
-        if (ticks > LEAVE_TICKS || !mob.position().closerThan(table, HostsConfig.TRUCE_RADIUS.get() + 8)) {
+        if (mob instanceof Phantom phantom && ticks <= FLY_OFF_TICKS) {
+            flyTowards(phantom, table.add(0.0, 30.0, 0.0));
+            return;
+        }
+        if (mob instanceof Phantom || ticks > LEAVE_TICKS || !mob.position().closerThan(table, HostsConfig.TRUCE_RADIUS.get() + 8)) {
             release(mob, FED_CALM_TICKS);
-        } else if (mob.getNavigation().isDone() && ticks % 10 == 1) {
-            Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, table);
+        } else if (mob instanceof PathfinderMob walker && mob.getNavigation().isDone() && ticks % 10 == 1) {
+            Vec3 away = DefaultRandomPos.getPosAway(walker, 16, 7, table);
             if (away != null) {
                 mob.getNavigation().moveTo(away.x, away.y, away.z, 1.0);
             }
@@ -353,7 +395,7 @@ public class AttendDinnerGoal extends Goal {
     }
 
     /** Ends a mob's evening and gives it its old life back, after leaving people alone for {@code calmTicks}. */
-    static void release(PathfinderMob mob, int calmTicks) {
+    static void release(Mob mob, int calmTicks) {
         if (mob.getVehicle() instanceof SeatEntity) {
             mob.stopRiding();
         }

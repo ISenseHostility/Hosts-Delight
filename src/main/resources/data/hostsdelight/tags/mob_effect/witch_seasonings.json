@@ -1,0 +1,19 @@
+{
+  "values": [
+    "minecraft:speed",
+    "minecraft:haste",
+    "minecraft:strength",
+    "minecraft:instant_health",
+    "minecraft:jump_boost",
+    "minecraft:regeneration",
+    "minecraft:resistance",
+    "minecraft:fire_resistance",
+    "minecraft:water_breathing",
+    "minecraft:invisibility",
+    "minecraft:night_vision",
+    "minecraft:absorption",
+    "minecraft:luck",
+    "minecraft:slow_falling",
+    "minecraft:glowing"
+  ]
+}

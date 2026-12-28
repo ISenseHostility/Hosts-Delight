@@ -51,9 +51,14 @@ public class SupperTableBlockEntity extends BlockEntity {
         dish = tag.contains("Dish") ? ItemStack.parseOptional(registries, tag.getCompound("Dish")) : ItemStack.EMPTY;
     }
 
+    /** The game ignores an update without anything in it, so an empty plate has to be spelled out. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        if (dish.isEmpty()) {
+            tag.put("Dish", new CompoundTag());
+        }
+        return tag;
     }
 
     @Override
