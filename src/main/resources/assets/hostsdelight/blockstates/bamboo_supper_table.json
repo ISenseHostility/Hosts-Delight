@@ -1,0 +1,91 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "hostsdelight:block/bamboo_supper_table_top"
+      }
+    },
+    {
+      "when": {
+        "set": "true"
+      },
+      "apply": {
+        "model": "hostsdelight:block/supper_table_plate"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/supper_table_drape"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/supper_table_drape",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/supper_table_drape",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/supper_table_drape",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/bamboo_supper_table_leg"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/bamboo_supper_table_leg",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/bamboo_supper_table_leg",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "hostsdelight:block/bamboo_supper_table_leg",
+        "y": 270
+      }
+    }
+  ]
+}

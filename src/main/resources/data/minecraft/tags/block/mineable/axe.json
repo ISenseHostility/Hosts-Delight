@@ -1,6 +1,6 @@
 {
   "values": [
-    "hostsdelight:supper_table",
-    "hostsdelight:dining_chair"
+    "#hostsdelight:supper_tables",
+    "#hostsdelight:dining_chairs"
   ]
 }

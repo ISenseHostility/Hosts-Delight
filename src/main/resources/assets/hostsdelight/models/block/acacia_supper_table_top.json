@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_top",
+  "textures": {
+    "wood": "minecraft:block/acacia_planks",
+    "particle": "minecraft:block/acacia_planks"
+  }
+}

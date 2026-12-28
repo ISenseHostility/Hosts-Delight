@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "hostsdelight:block/birch_dining_chair"
+    },
+    "facing=east": {
+      "model": "hostsdelight:block/birch_dining_chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "hostsdelight:block/birch_dining_chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hostsdelight:block/birch_dining_chair",
+      "y": 270
+    }
+  }
+}

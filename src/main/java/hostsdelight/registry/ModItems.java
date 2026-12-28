@@ -1,9 +1,12 @@
 package hostsdelight.registry;
 
 import hostsdelight.HostsDelight;
+import hostsdelight.block.Wood;
 import hostsdelight.item.ContainedBurpItem;
+import hostsdelight.item.DuskbellSeedsItem;
 import hostsdelight.item.GuestbookItem;
 import hostsdelight.item.SilkWrapItem;
+import java.util.Map;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
@@ -20,12 +23,19 @@ import vectorwing.farmersdelight.common.registry.ModEffects;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(HostsDelight.MOD_ID);
 
-    public static final DeferredItem<BlockItem> SUPPER_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.SUPPER_TABLE);
-    public static final DeferredItem<BlockItem> DINING_CHAIR = ITEMS.registerSimpleBlockItem(ModBlocks.DINING_CHAIR);
+    public static final Map<Wood, DeferredItem<BlockItem>> SUPPER_TABLES = Wood.each(wood -> ITEMS.registerSimpleBlockItem(ModBlocks.SUPPER_TABLES.get(wood)));
+    public static final Map<Wood, DeferredItem<BlockItem>> DINING_CHAIRS = Wood.each(wood -> ITEMS.registerSimpleBlockItem(ModBlocks.DINING_CHAIRS.get(wood)));
     public static final DeferredItem<BlockItem> CANDELABRA = ITEMS.registerSimpleBlockItem(ModBlocks.CANDELABRA);
     public static final DeferredItem<BlockItem> DINNER_BELL = ITEMS.registerSimpleBlockItem(ModBlocks.DINNER_BELL);
 
     public static final DeferredItem<GuestbookItem> GUESTBOOK = ITEMS.registerItem("guestbook", GuestbookItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<BlockItem> WILD_DUSKBELLS = ITEMS.registerSimpleBlockItem(ModBlocks.WILD_DUSKBELLS);
+
+    public static final DeferredItem<Item> DUSKBELL_SEEDS = ITEMS.registerItem("duskbell_seeds", DuskbellSeedsItem::new);
+
+    public static final DeferredItem<Item> DUSKBELL = ITEMS.registerSimpleItem("duskbell",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
 
     public static final DeferredItem<Item> LEFTOVER_HASH = ITEMS.register("leftover_hash",
             () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(10).saturationModifier(0.7F)
@@ -60,6 +70,24 @@ public final class ModItems {
             () -> new DrinkableItem(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE).stacksTo(16)
                     .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).alwaysEdible()
                             .effect(() -> new MobEffectInstance(MobEffects.SLOW_FALLING, 1200), 1.0F).build()), true));
+
+    public static final DeferredItem<Item> DUSKBELL_RISOTTO = ITEMS.register("duskbell_risotto",
+            () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(11).saturationModifier(0.7F)
+                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 200), 1.0F)), true));
+
+    public static final DeferredItem<Item> CANDIED_DUSKBELLS = ITEMS.register("candied_duskbells",
+            () -> new ConsumableItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.4F).alwaysEdible()
+                    .effect(() -> new MobEffectInstance(MobEffects.ABSORPTION, 1200), 1.0F).build()), true));
+
+    public static final DeferredItem<Item> MULLED_DUSKBELL = ITEMS.register("mulled_duskbell",
+            () -> new DrinkableItem(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE).stacksTo(16)
+                    .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).alwaysEdible()
+                            .effect(() -> new MobEffectInstance(MobEffects.INVISIBILITY, 600), 1.0F).build()), true));
+
+    /** The one dish that every kind of guest comes for. */
+    public static final DeferredItem<Item> MIDNIGHT_PLATTER = ITEMS.register("midnight_platter",
+            () -> new ConsumableItem(bowlFood(new FoodProperties.Builder().nutrition(14).saturationModifier(0.8F)
+                    .effect(() -> new MobEffectInstance(ModEffects.NOURISHMENT, 6000), 1.0F)), true));
 
     public static final DeferredItem<ContainedBurpItem> CONTAINED_BURP = ITEMS.registerItem("contained_burp", ContainedBurpItem::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));

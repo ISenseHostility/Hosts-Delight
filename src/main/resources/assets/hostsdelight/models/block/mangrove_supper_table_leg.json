@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_leg",
+  "textures": {
+    "leg": "minecraft:block/stripped_mangrove_log",
+    "particle": "minecraft:block/mangrove_planks"
+  }
+}

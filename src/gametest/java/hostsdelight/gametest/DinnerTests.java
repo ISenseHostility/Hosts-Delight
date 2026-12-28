@@ -6,6 +6,7 @@ import hostsdelight.block.CandelabraBlock;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.block.DiningChairBlock;
 import hostsdelight.block.SupperTableBlockEntity;
+import hostsdelight.block.Wood;
 import hostsdelight.guest.Dinners;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.RingResult;
@@ -63,6 +64,7 @@ public class DinnerTests {
     static void night(ServerLevel level) {
         level.setDayTime(18000);
         HostsConfig.INVITE_RANGE.set(10);
+        HostsConfig.MAX_GUESTS.set(8);
         HostsConfig.QUARREL_CHANCE.set(0.0);
     }
 
@@ -394,7 +396,7 @@ public class DinnerTests {
         use(helper, player, new ItemStack(Items.BREAD), TABLE);
         helper.getLevel().destroyBlock(helper.absolutePos(TABLE), true);
         helper.assertItemEntityPresent(Items.BREAD, TABLE, 2.0);
-        helper.assertItemEntityPresent(ModItems.SUPPER_TABLE.get(), TABLE, 2.0);
+        helper.assertItemEntityPresent(ModItems.SUPPER_TABLES.get(Wood.OAK).get(), TABLE, 2.0);
         helper.succeed();
     }
 
@@ -443,7 +445,8 @@ public class DinnerTests {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("supper_table", "dining_chair", "candelabra", "dinner_bell",
                 "cooking/leftover_hash", "cooking/moonmilk_chowder", "cooking/blazing_chili", "cooking/gunpowder_fizz",
-                "guestbook", "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea")) {
+                "guestbook", "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea",
+                "cooking/duskbell_risotto", "cooking/candied_duskbells", "cooking/mulled_duskbell", "cooking/midnight_platter")) {
             var recipe = recipes.byKey(HostsDelight.id(id)).orElseThrow(() -> new GameTestAssertException("no recipe " + id));
             Item result = recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem();
             helper.assertTrue(result != Items.AIR, "empty result for " + id);

@@ -86,7 +86,7 @@ public class SupperTableBlock extends BaseEntityBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState();
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            boolean joined = context.getLevel().getBlockState(context.getClickedPos().relative(direction)).is(this);
+            boolean joined = context.getLevel().getBlockState(context.getClickedPos().relative(direction)).getBlock() instanceof SupperTableBlock;
             state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), joined);
         }
         return state;
@@ -95,7 +95,7 @@ public class SupperTableBlock extends BaseEntityBlock {
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return direction.getAxis().isHorizontal()
-                ? state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), neighbor.is(this))
+                ? state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), neighbor.getBlock() instanceof SupperTableBlock)
                 : state;
     }
 

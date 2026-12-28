@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:supper_table",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": {
+      "item": "farmersdelight:canvas"
+    },
+    "S": {
+      "item": "minecraft:acacia_slab"
+    },
+    "F": {
+      "item": "minecraft:acacia_fence"
+    }
+  },
+  "result": {
+    "id": "hostsdelight:acacia_supper_table",
+    "count": 3
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_leg",
+  "textures": {
+    "leg": "minecraft:block/stripped_jungle_log",
+    "particle": "minecraft:block/jungle_planks"
+  }
+}

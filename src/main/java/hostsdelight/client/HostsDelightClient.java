@@ -4,6 +4,7 @@ import hostsdelight.HostsDelight;
 import hostsdelight.guest.GuestType;
 import hostsdelight.registry.ModBlockEntities;
 import hostsdelight.registry.ModEntities;
+import java.util.Arrays;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
@@ -32,8 +33,12 @@ public class HostsDelightClient {
 
     /** Dishes say who would come for them, and who would take them as an insult. */
     private static void showTastes(ItemTooltipEvent event) {
+        boolean everyone = Arrays.stream(GuestType.values()).allMatch(type -> type.likes(event.getItemStack()));
+        if (everyone) {
+            event.getToolTip().add(Component.translatable("hostsdelight.taste.everyone").withStyle(ChatFormatting.DARK_GREEN));
+        }
         for (GuestType type : GuestType.values()) {
-            if (type.likes(event.getItemStack())) {
+            if (!everyone && type.likes(event.getItemStack())) {
                 event.getToolTip().add(Component.translatable("hostsdelight.taste.likes", type.plural()).withStyle(ChatFormatting.DARK_GREEN));
             }
             if (type.hates(event.getItemStack())) {

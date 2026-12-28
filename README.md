@@ -4,7 +4,7 @@ A Farmer's Delight addon for Minecraft 1.21.1 (NeoForge). Every monster addon ha
 
 ## Hosting a dinner
 
-1. Place **Supper Tables** and put a **Dining Chair** against each one. Chairs turn to face the table by themselves.
+1. Place **Supper Tables** and put a **Dining Chair** against each one. Chairs turn to face the table by themselves. Both come in every vanilla wood, and tables of different woods join up.
 2. Right-click a table with food to serve it. Each table block holds one plate.
 3. Place a **Candelabra** within 10 blocks of where the bell will be and light it with flint and steel.
 4. After dark, right-click the **Dinner Bell**. Mobs within 48 blocks that like something on the table, and can walk to it, will come and sit down.
@@ -16,17 +16,36 @@ Food tooltips say which guests like a dish and which would be insulted by it.
 
 | Guest | Likes | Insulted by | Leaves |
 |---|---|---|---|
-| Zombie, Husk | Stews and hearty meals, Leftover Hash | Rotten flesh, dog food | Tends crops near the table until dawn, or leaves a small gift if there are none |
-| Skeleton, Stray, Bogged | Milky food, suspicious stew, Moonmilk Chowder | Bone broth | 8 arrows carrying the effect of the meal |
+| Zombie, Husk | Stews and hearty meals, Leftover Hash, Duskbell Risotto | Rotten flesh, dog food | Tends crops near the table until dawn, or leaves a small gift if there are none |
+| Skeleton, Stray, Bogged | Milky food, suspicious stew, Moonmilk Chowder, Duskbell Risotto | Bone broth | 8 arrows carrying the effect of the meal |
 | Creeper | Spicy or fizzy food: Blazing Chili, Gunpowder Fizz, apple cider, nether salad | Raw fish (it smells of cats) | A Contained Burp (3 from a charged creeper), which clears a 3x3x3 hole and drops every block |
-| Spider, Cave Spider | Sticky sweets: Sticky Bun, honey, cookies, pie slices | Spider eyes | 2 to 4 Silk Wraps |
-| Enderman | Fruit and chorus: Chorus Compote, fruit salad, melon juice | Anything with pumpkin | 8 blocks or plants from an overworld biome the host has never visited (any biome once they have seen them all) |
-| Witch | Anything odd: Swamp Gumbo, suspicious stew, pufferfish, poisonous potatoes | Milk | Stirs a random potion effect into another dish on the tables, or leaves a potion if there is none |
-| Phantom | Warm drinks: Lullaby Tea, hot cocoa | Raw fish | Resets the insomnia of the host and everyone at the table |
+| Spider, Cave Spider | Sticky sweets: Sticky Bun, Candied Duskbells, honey, cookies, pie slices | Spider eyes | 2 to 4 Silk Wraps |
+| Enderman | Fruit and chorus: Chorus Compote, Candied Duskbells, fruit salad, melon juice | Anything with pumpkin | 8 blocks or plants from an overworld biome the host has never visited (any biome once they have seen them all) |
+| Witch | Anything odd: Swamp Gumbo, Mulled Duskbell, raw duskbells, suspicious stew, pufferfish, poisonous potatoes | Milk | Stirs a random potion effect into another dish on the tables, or leaves a potion if there is none |
+| Phantom | Warm drinks: Lullaby Tea, Mulled Duskbell, hot cocoa | Raw fish | Resets the insomnia of the host and everyone at the table |
+
+Every one of them will come for a **Midnight Platter**.
 
 **Silk Wrap:** craft one with up to 8 of the same meal, and those meals stack to 64.
 
 Creepers and phantoms will not take a chair with a cat within 6 blocks. Phantoms also need open sky above the chair, and endermen will not sit out in the rain. Witches ignore the bell during a raid. A skeleton and a creeper seated side by side may fight, and a creeper that loses drops a music disc.
+
+## Duskbells
+
+A crop for people who stay up. Duskbells grow only at night, under the open sky, and twice as fast at full moon as at new moon. Sleep through the night and they stand still.
+
+- **Seeds** come from wild duskbells, which grow in forests, taigas and swamps, or now and then from a zombie who has no crops to tend.
+- **The flowers open after dark** and glow. Right-click to pick them, and the plant grows back. By day they are closed: you can't pick them, and breaking the plant gives only seeds.
+- A zombie guest tends duskbells like any other crop.
+
+They go into four dishes, all made in a Cooking Pot:
+
+| Dish | Made from | Gives |
+|---|---|---|
+| Duskbell Risotto | Duskbell, rice, onion, milk | Regeneration, also on a skeleton's arrows |
+| Candied Duskbells (2) | 2 duskbells, sugar, honey bottle | Absorption |
+| Mulled Duskbell | Duskbell, sweet berries, sugar | Invisibility |
+| Midnight Platter | 2 duskbells, cooked meat, bread, fruit, milk | Nourishment, and any guest you like |
 
 ## Regulars and the Guestbook
 
@@ -73,6 +92,7 @@ Guests who got their meal leave people alone for 5 minutes, unless you hit them.
 - **The Warden's feast:** the item tag `hostsdelight:warden_feast`.
 - **Zombie and Warden gifts:** the loot tables `hostsdelight:gifts/zombie` and `hostsdelight:gifts/warden`.
 - **Witch effects:** the mob effect tag `hostsdelight:witch_seasonings`.
+- **Wild duskbells:** the biome tag `hostsdelight:has_wild_duskbells`.
 - **Enderman gifts:** the biome data map `hostsdelight:enderman_souvenirs`. It works for the overworld biomes that the Adventuring Time advancement tracks.
 
 ## Building

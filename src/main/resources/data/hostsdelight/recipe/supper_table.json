@@ -1,6 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
+  "group": "hostsdelight:supper_table",
   "pattern": [
     " C ",
     "SSS",
@@ -11,10 +12,80 @@
       "item": "farmersdelight:canvas"
     },
     "S": {
-      "tag": "minecraft:wooden_slabs"
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "minecraft:wooden_slabs"
+      },
+      "subtracted": [
+        {
+          "item": "minecraft:spruce_slab"
+        },
+        {
+          "item": "minecraft:birch_slab"
+        },
+        {
+          "item": "minecraft:jungle_slab"
+        },
+        {
+          "item": "minecraft:acacia_slab"
+        },
+        {
+          "item": "minecraft:dark_oak_slab"
+        },
+        {
+          "item": "minecraft:mangrove_slab"
+        },
+        {
+          "item": "minecraft:cherry_slab"
+        },
+        {
+          "item": "minecraft:bamboo_slab"
+        },
+        {
+          "item": "minecraft:crimson_slab"
+        },
+        {
+          "item": "minecraft:warped_slab"
+        }
+      ]
     },
     "F": {
-      "tag": "minecraft:wooden_fences"
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "minecraft:wooden_fences"
+      },
+      "subtracted": [
+        {
+          "item": "minecraft:spruce_fence"
+        },
+        {
+          "item": "minecraft:birch_fence"
+        },
+        {
+          "item": "minecraft:jungle_fence"
+        },
+        {
+          "item": "minecraft:acacia_fence"
+        },
+        {
+          "item": "minecraft:dark_oak_fence"
+        },
+        {
+          "item": "minecraft:mangrove_fence"
+        },
+        {
+          "item": "minecraft:cherry_fence"
+        },
+        {
+          "item": "minecraft:bamboo_fence"
+        },
+        {
+          "item": "minecraft:crimson_fence"
+        },
+        {
+          "item": "minecraft:warped_fence"
+        }
+      ]
     }
   },
   "result": {

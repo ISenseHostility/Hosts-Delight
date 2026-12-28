@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_leg",
+  "textures": {
+    "leg": "minecraft:block/stripped_dark_oak_log",
+    "particle": "minecraft:block/dark_oak_planks"
+  }
+}

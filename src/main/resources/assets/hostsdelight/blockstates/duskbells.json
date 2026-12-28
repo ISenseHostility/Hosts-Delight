@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "age=0,open=false": {
+      "model": "hostsdelight:block/duskbells_stage0"
+    },
+    "age=0,open=true": {
+      "model": "hostsdelight:block/duskbells_stage0"
+    },
+    "age=1,open=false": {
+      "model": "hostsdelight:block/duskbells_stage1"
+    },
+    "age=1,open=true": {
+      "model": "hostsdelight:block/duskbells_stage1"
+    },
+    "age=2,open=false": {
+      "model": "hostsdelight:block/duskbells_stage2"
+    },
+    "age=2,open=true": {
+      "model": "hostsdelight:block/duskbells_stage2"
+    },
+    "age=3,open=false": {
+      "model": "hostsdelight:block/duskbells_stage3"
+    },
+    "age=3,open=true": {
+      "model": "hostsdelight:block/duskbells_stage3"
+    },
+    "age=4,open=false": {
+      "model": "hostsdelight:block/duskbells_stage4"
+    },
+    "age=4,open=true": {
+      "model": "hostsdelight:block/duskbells_stage4"
+    },
+    "age=5,open=false": {
+      "model": "hostsdelight:block/duskbells_closed"
+    },
+    "age=5,open=true": {
+      "model": "hostsdelight:block/duskbells_open"
+    }
+  }
+}

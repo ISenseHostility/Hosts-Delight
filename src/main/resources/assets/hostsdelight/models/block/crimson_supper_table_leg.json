@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_leg",
+  "textures": {
+    "leg": "minecraft:block/stripped_crimson_stem",
+    "particle": "minecraft:block/crimson_planks"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "hostsdelight:block/supper_table_leg",
+  "textures": {
+    "leg": "minecraft:block/stripped_warped_stem",
+    "particle": "minecraft:block/warped_planks"
+  }
+}

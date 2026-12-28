@@ -78,6 +78,21 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hostsdelight:duskbell_seeds",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         }
       ]
     }
