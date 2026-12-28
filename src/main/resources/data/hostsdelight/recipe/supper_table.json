@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": {
+      "item": "farmersdelight:canvas"
+    },
+    "S": {
+      "tag": "minecraft:wooden_slabs"
+    },
+    "F": {
+      "tag": "minecraft:wooden_fences"
+    }
+  },
+  "result": {
+    "id": "hostsdelight:supper_table",
+    "count": 3
+  }
+}

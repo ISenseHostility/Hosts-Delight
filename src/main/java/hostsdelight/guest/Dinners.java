@@ -1,0 +1,102 @@
+package hostsdelight.guest;
+
+import hostsdelight.block.CandelabraBlock;
+import hostsdelight.block.CandelabraBlockEntity;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Every dinner being held right now, and the rules of the truce. Server side only. */
+public final class Dinners {
+    private static final int BELL_REACH = 10;
+    private static final Map<ResourceKey<Level>, Map<BlockPos, Dinner>> ACTIVE = new HashMap<>();
+
+    static void clear() {
+        ACTIVE.clear();
+    }
+
+    public static void add(Dinner dinner) {
+        ACTIVE.computeIfAbsent(dinner.level().dimension(), key -> new HashMap<>()).put(dinner.candles(), dinner);
+    }
+
+    public static void remove(Dinner dinner) {
+        Map<BlockPos, Dinner> inLevel = ACTIVE.get(dinner.level().dimension());
+        if (inLevel != null) {
+            inLevel.remove(dinner.candles(), dinner);
+        }
+    }
+
+    @Nullable
+    public static Dinner at(Level level, BlockPos candles) {
+        return in(level).stream().filter(dinner -> dinner.candles().equals(candles)).findFirst().orElse(null);
+    }
+
+    private static Collection<Dinner> in(Level level) {
+        Map<BlockPos, Dinner> inLevel = ACTIVE.get(level.dimension());
+        return inLevel == null ? List.of() : inLevel.values();
+    }
+
+    public static RingResult ring(ServerLevel level, BlockPos bell, Player host) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            return RingResult.PEACEFUL;
+        }
+        if (!level.isNight()) {
+            return RingResult.NOT_NIGHT;
+        }
+        CandelabraBlockEntity candelabra = findCandelabra(level, bell);
+        if (candelabra == null) {
+            return RingResult.NO_CANDLES;
+        }
+        if (candelabra.getDinner() != null) {
+            return RingResult.ALREADY_SERVING;
+        }
+        if (!Dinner.hasServedChair(level, candelabra.getBlockPos())) {
+            return RingResult.NO_DISHES;
+        }
+        candelabra.startDinner(host.getUUID());
+        return RingResult.STARTED;
+    }
+
+    @Nullable
+    private static CandelabraBlockEntity findCandelabra(ServerLevel level, BlockPos bell) {
+        for (BlockPos pos : BlockPos.withinManhattan(bell, BELL_REACH, 3, BELL_REACH)) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof CandelabraBlock && state.getValue(CandelabraBlock.LIT)
+                    && level.getBlockEntity(pos) instanceof CandelabraBlockEntity candelabra) {
+                return candelabra;
+            }
+        }
+        return null;
+    }
+
+    /** Whether good manners stop {@code attacker} from going after {@code target}. */
+    public static boolean forbidsAttack(Mob attacker, LivingEntity target) {
+        GuestState state = GuestState.of(attacker);
+        if (state.isActive() || GuestState.of(target).isActive()) {
+            return true;
+        }
+        if (state.calmUntil() > attacker.level().getGameTime() && attacker.getLastHurtByMob() != target) {
+            return true;
+        }
+        for (Dinner dinner : in(attacker.level())) {
+            if (dinner.covers(attacker) || dinner.covers(target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Dinners() {
+    }
+}

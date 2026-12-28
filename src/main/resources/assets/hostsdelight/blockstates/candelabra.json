@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "candles=true,lit=false": {
+      "model": "hostsdelight:block/candelabra"
+    },
+    "candles=true,lit=true": {
+      "model": "hostsdelight:block/candelabra_lit"
+    },
+    "candles=false,lit=false": {
+      "model": "hostsdelight:block/candelabra_spent"
+    },
+    "candles=false,lit=true": {
+      "model": "hostsdelight:block/candelabra_spent"
+    }
+  }
+}

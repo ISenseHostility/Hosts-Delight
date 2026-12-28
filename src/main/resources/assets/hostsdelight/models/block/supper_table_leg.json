@@ -1,0 +1,64 @@
+{
+  "textures": {
+    "cloth": "hostsdelight:block/supper_table_cloth",
+    "drape": "hostsdelight:block/supper_table_drape",
+    "wood": "minecraft:block/oak_planks",
+    "leg": "minecraft:block/stripped_oak_log",
+    "particle": "minecraft:block/oak_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        4,
+        13,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg",
+          "uv": [
+            1,
+            3,
+            4,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#leg",
+          "uv": [
+            1,
+            3,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#leg",
+          "uv": [
+            1,
+            3,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#leg",
+          "uv": [
+            1,
+            3,
+            4,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    }
+  ]
+}

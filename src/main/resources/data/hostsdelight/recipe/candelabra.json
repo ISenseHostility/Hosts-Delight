@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "III",
+    " I "
+  ],
+  "key": {
+    "C": {
+      "tag": "minecraft:candles"
+    },
+    "I": {
+      "tag": "c:ingots/copper"
+    }
+  },
+  "result": {
+    "id": "hostsdelight:candelabra",
+    "count": 1
+  }
+}
