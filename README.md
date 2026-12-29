@@ -18,7 +18,7 @@
 
 | Loader | Also needs |
 | --- | --- |
-| [Forge](https://files.minecraftforge.net/) 47.1 or newer, or [NeoForge](https://neoforged.net/) 47.1 (the same file) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.3 or newer |
+| [Forge](https://files.minecraftforge.net/) 47.1 or newer, or [NeoForge](https://neoforged.net/) 47.1 (the same file) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.3.1 or newer |
 | [Fabric](https://fabricmc.net/use/) | [Farmer's Delight Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) 2.5 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 
 ## Building
