@@ -7,6 +7,7 @@ import static hostsdelight.gametest.DinnerTests.guest;
 import static hostsdelight.gametest.DinnerTests.night;
 import static hostsdelight.gametest.DinnerTests.ringSoon;
 import static hostsdelight.gametest.DinnerTests.table;
+import static hostsdelight.gametest.DinnerTests.waitForLight;
 import static hostsdelight.gametest.TestTools.assertValueEqual;
 
 import hostsdelight.HostsDelight;
@@ -70,20 +71,18 @@ public class DuskbellTests {
         // Time only changes for as long as this method runs, so the growth is never left to chance.
         at(helper, NOON, () -> assertValueEqual(grownBy(helper, 400), 0, "stages grown at noon"));
         helper.setBlock(PLANT.above(3), Blocks.STONE);
-        helper.runAfterDelay(20, () -> at(helper, MIDNIGHT, () -> {
-            helper.assertFalse(level.canSeeSky(helper.absolutePos(PLANT)), "the plant should be covered");
-            assertValueEqual(grownBy(helper, 400), 0, "stages grown under a roof");
-            helper.setBlock(PLANT.above(3), Blocks.AIR);
-        }));
-        helper.runAfterDelay(40, () -> {
-            helper.assertTrue(level.canSeeSky(helper.absolutePos(PLANT)), "the roof should be gone");
-            int[] grown = new int[2];
-            at(helper, MIDNIGHT, () -> grown[0] = grownBy(helper, 6000)); // Day 0 has a full moon,
-            at(helper, MIDNIGHT + 4 * 24000, () -> grown[1] = grownBy(helper, 6000)); // and day 4 a new one.
-            helper.assertTrue(grown[1] > 200, "duskbells should grow even without a moon, but grew " + grown[1] + " stages");
-            helper.assertTrue(grown[0] > grown[1] * 1.4, "a full moon should make them grow faster: " + grown[0] + " and " + grown[1]);
-            helper.succeed();
-        });
+        waitForLight(helper, 20);
+        helper.assertFalse(level.canSeeSky(helper.absolutePos(PLANT)), "the plant should be covered");
+        at(helper, MIDNIGHT, () -> assertValueEqual(grownBy(helper, 400), 0, "stages grown under a roof"));
+        helper.setBlock(PLANT.above(3), Blocks.AIR);
+        waitForLight(helper, 20);
+        helper.assertTrue(level.canSeeSky(helper.absolutePos(PLANT)), "the roof should be gone");
+        int[] grown = new int[2];
+        at(helper, MIDNIGHT, () -> grown[0] = grownBy(helper, 6000)); // Day 0 has a full moon,
+        at(helper, MIDNIGHT + 4 * 24000, () -> grown[1] = grownBy(helper, 6000)); // and day 4 a new one.
+        helper.assertTrue(grown[1] > 200, "duskbells should grow even without a moon, but grew " + grown[1] + " stages");
+        helper.assertTrue(grown[0] > grown[1] * 1.4, "a full moon should make them grow faster: " + grown[0] + " and " + grown[1]);
+        helper.succeed();
     }
 
     @GameTest(template = ARENA, batch = DAY_AND_NIGHT, timeoutTicks = 600)

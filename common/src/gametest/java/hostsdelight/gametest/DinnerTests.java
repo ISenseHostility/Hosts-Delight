@@ -19,6 +19,7 @@ import hostsdelight.guest.RingResult;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -29,6 +30,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -42,6 +44,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SuspiciousStewItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -64,10 +67,11 @@ public class DinnerTests {
     private static final String LONG_WALK = "hostsdelight:long_walk";
     static final String NIGHT = "night", DAY = "day", QUARREL = "quarrel", FAR = "far";
 
-    // Keep each test's bell from reaching the neighbouring tests' mobs.
+    // From the candelabra to the far wall of the arena, so that guests hear the bell wherever they stroll, and no further: the
+    // neighbouring tests have mobs of their own.
     static void night(ServerLevel level) {
         level.setDayTime(18000);
-        HostsConfig.INVITE_RANGE.set(10);
+        HostsConfig.INVITE_RANGE.set(13);
         HostsConfig.MAX_GUESTS.set(8);
         HostsConfig.QUARREL_CHANCE.set(0.0);
     }
@@ -487,6 +491,20 @@ public class DinnerTests {
         helper.setBlock(CANDLES, ModBlocks.CANDELABRA.get().defaultBlockState().setValue(CandelabraBlock.LIT, true));
         helper.setBlock(BELL, ModBlocks.DINNER_BELL.get());
         table(helper, TABLE).setDish(dish);
+    }
+
+    /** Light is worked out on another thread, and this server ticks as fast as it can: no number of ticks is sure to be enough. */
+    static void waitForLight(GameTestHelper helper, int size) {
+        ServerLevel level = helper.getLevel();
+        ThreadedLevelLightEngine light = level.getChunkSource().getLightEngine();
+        // Asks to light chunks that already are. This does nothing, but only once everything asked for earlier is done.
+        CompletableFuture<?> done = CompletableFuture.allOf(ChunkPos.rangeClosed(
+                        new ChunkPos(helper.absolutePos(BlockPos.ZERO)), new ChunkPos(helper.absolutePos(new BlockPos(size, 0, size))))
+                .map(chunk -> light.lightChunk(level.getChunk(chunk.x, chunk.z), true)).toArray(CompletableFuture[]::new));
+        while (!done.isDone()) {
+            light.tryScheduleUpdate();
+            Thread.yield();
+        }
     }
 
     static Mob guest(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
