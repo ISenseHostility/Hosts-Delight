@@ -1,0 +1,14 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "#c:crops/rice",
+    "#c:foods/raw_fish",
+    "#c:crops/onion",
+    "minecraft:slime_ball"
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "id": "hostsdelight:swamp_gumbo"
+  }
+}

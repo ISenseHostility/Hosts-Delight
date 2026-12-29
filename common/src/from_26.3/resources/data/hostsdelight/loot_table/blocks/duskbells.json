@@ -1,0 +1,68 @@
+{
+  "type": "minecraft:block",
+  "modifier": {
+    "type": "minecraft:explosion_decay"
+  },
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hostsdelight:duskbell_seeds"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "hostsdelight:duskbells",
+        "state": {
+          "age": "5"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hostsdelight:duskbell_seeds",
+          "modifier": {
+            "type": "minecraft:apply_bonus",
+            "enchantment": "minecraft:fortune",
+            "formula": "minecraft:binomial_with_bonus_count",
+            "parameters": {
+              "extra": 1,
+              "probability": 0.5714286
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "hostsdelight:duskbells",
+        "state": {
+          "age": "5",
+          "open": "true"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hostsdelight:duskbell",
+          "modifier": {
+            "type": "minecraft:apply_bonus",
+            "enchantment": "minecraft:fortune",
+            "formula": "minecraft:binomial_with_bonus_count",
+            "parameters": {
+              "extra": 1,
+              "probability": 0.5714286
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

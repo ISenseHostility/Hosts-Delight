@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "hostsdelight:duskbell",
+    "minecraft:sweet_berries",
+    "minecraft:sugar"
+  ],
+  "recipe_book_tab": "drinks",
+  "result": {
+    "id": "hostsdelight:mulled_duskbell"
+  }
+}

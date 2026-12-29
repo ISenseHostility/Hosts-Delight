@@ -1,0 +1,14 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "#c:drinks/milk",
+    "#c:crops/potato",
+    "#c:mushrooms",
+    "minecraft:glow_berries"
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "id": "hostsdelight:moonmilk_chowder"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:dining_chair",
+  "pattern": [
+    "S  ",
+    "PCP",
+    "S S"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "P": "minecraft:spruce_planks",
+    "C": "farmersdelight:canvas"
+  },
+  "result": {
+    "id": "hostsdelight:spruce_dining_chair",
+    "count": 2
+  }
+}

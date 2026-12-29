@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:supper_table",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": "farmersdelight:canvas",
+    "S": "minecraft:jungle_slab",
+    "F": "minecraft:jungle_fence"
+  },
+  "result": {
+    "id": "hostsdelight:jungle_supper_table",
+    "count": 3
+  }
+}

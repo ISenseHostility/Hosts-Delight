@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:supper_table",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": "farmersdelight:canvas",
+    "S": "minecraft:dark_oak_slab",
+    "F": "minecraft:dark_oak_fence"
+  },
+  "result": {
+    "id": "hostsdelight:dark_oak_supper_table",
+    "count": 3
+  }
+}

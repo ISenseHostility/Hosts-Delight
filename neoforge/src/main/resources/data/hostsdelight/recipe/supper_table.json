@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:supper_table",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": "farmersdelight:canvas",
+    "S": {
+      "neoforge:ingredient_type": "neoforge:difference",
+      "base": "#minecraft:wooden_slabs",
+      "subtracted": [
+        "minecraft:spruce_slab",
+        "minecraft:birch_slab",
+        "minecraft:jungle_slab",
+        "minecraft:acacia_slab",
+        "minecraft:dark_oak_slab",
+        "minecraft:mangrove_slab",
+        "minecraft:cherry_slab",
+        "minecraft:bamboo_slab",
+        "minecraft:crimson_slab",
+        "minecraft:warped_slab"
+      ]
+    },
+    "F": {
+      "neoforge:ingredient_type": "neoforge:difference",
+      "base": "#minecraft:wooden_fences",
+      "subtracted": [
+        "minecraft:spruce_fence",
+        "minecraft:birch_fence",
+        "minecraft:jungle_fence",
+        "minecraft:acacia_fence",
+        "minecraft:dark_oak_fence",
+        "minecraft:mangrove_fence",
+        "minecraft:cherry_fence",
+        "minecraft:bamboo_fence",
+        "minecraft:crimson_fence",
+        "minecraft:warped_fence"
+      ]
+    }
+  },
+  "result": {
+    "id": "hostsdelight:supper_table",
+    "count": 3
+  }
+}

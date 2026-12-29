@@ -1,0 +1,14 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "#c:foods/cooked_meat",
+    "#c:crops/potato",
+    "#c:crops/onion",
+    "#c:foods/bread"
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "id": "hostsdelight:leftover_hash"
+  }
+}

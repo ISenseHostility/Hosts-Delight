@@ -1,0 +1,14 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "#c:foods/raw_beef",
+    "#c:crops/tomato",
+    "#c:crops/onion",
+    "minecraft:blaze_powder"
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "id": "hostsdelight:blazing_chili"
+  }
+}

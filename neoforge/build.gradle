@@ -1,0 +1,38 @@
+apply plugin: 'net.neoforged.moddev'
+
+neoForge {
+    version = neoforge_version
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file("run/${mc}/client")
+        }
+        server {
+            server()
+            gameDirectory = project.file("run/${mc}/server")
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            gameDirectory = project.file("run/${mc}/gametest")
+            programArguments.addAll('--tests', "${mod_id}:${findProperty('gametests') ?: '*'}")
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+}
+
+dependencies {
+    implementation "curse.maven:fd-1707272:${farmersdelight_neoforge_version}"
+}

@@ -1,0 +1,16 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 2.0,
+  "ingredients": [
+    "hostsdelight:duskbell",
+    "hostsdelight:duskbell",
+    "#c:foods/cooked_meat",
+    "#c:foods/bread",
+    "#c:foods/fruit",
+    "#c:drinks/milk"
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "id": "hostsdelight:midnight_platter"
+  }
+}

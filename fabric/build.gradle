@@ -1,0 +1,39 @@
+apply plugin: 'net.fabricmc.fabric-loom'
+
+loom {
+    accessWidenerPath = file('src/main/resources/hostsdelight.accesswidener')
+
+    runs {
+        client {
+            client()
+            runDir "run/${mc}/client"
+        }
+        server {
+            server()
+            runDir "run/${mc}/server"
+        }
+        gameTestServer {
+            server()
+            name 'Game test server'
+            source sourceSets.gametest
+            runDir "run/${mc}/gametest"
+            property 'fabric-api.gametest'
+            property 'fabric-api.gametest.filter', "${mod_id}:${findProperty('gametests') ?: '*'}"
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "maven.modrinth:farmers-delight-refabricated:${farmersdelight_fabric_version}"
+}
