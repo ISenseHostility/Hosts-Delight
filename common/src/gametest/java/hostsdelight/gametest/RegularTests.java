@@ -5,6 +5,7 @@ import static hostsdelight.gametest.DinnerTests.chairFacing;
 import static hostsdelight.gametest.DinnerTests.floor;
 import static hostsdelight.gametest.DinnerTests.night;
 import static hostsdelight.gametest.DinnerTests.table;
+import static hostsdelight.gametest.DinnerTests.waitForLight;
 
 import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
@@ -178,7 +179,8 @@ public class RegularTests {
         remember(helper, host, zombie, Items.RABBIT_STEW, 3);
         UUID id = zombie.getUUID();
         zombie.discard();
-        helper.runAfterDelay(40, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        waitForLight(helper, 46);
+        ringSoon(helper, host);
         helper.onEachTick(() -> helper.assertTrue(helper.getLevel().getEntity(id) == null, "guests must not appear where monsters could not spawn"));
         helper.runAfterDelay(500, helper::succeed);
     }
