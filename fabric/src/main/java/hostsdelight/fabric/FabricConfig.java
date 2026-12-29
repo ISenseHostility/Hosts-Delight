@@ -44,7 +44,7 @@ final class FabricConfig {
             correct &= value.toString().equals(text);
             option.readFrom(() -> value);
             lines.add("#" + option.comment);
-            lines.add("# Default: " + option.fallback);
+            lines.add("#Default: " + option.fallback);
             lines.add("#Range: " + option.min + " ~ " + option.max);
             lines.add(option.key + " = " + value);
         }

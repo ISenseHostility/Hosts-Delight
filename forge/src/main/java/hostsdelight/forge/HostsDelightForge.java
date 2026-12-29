@@ -35,7 +35,7 @@ public class HostsDelightForge {
     private static ForgeConfigSpec config() {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         for (HostsConfig.Option<?> option : HostsConfig.OPTIONS) {
-            builder.comment(option.comment, " Default: " + option.fallback);
+            builder.comment(option.comment, "Default: " + option.fallback);
             option.readFrom(option.fallback instanceof Integer
                     ? builder.defineInRange(option.key, option.fallback.intValue(), option.min.intValue(), option.max.intValue())
                     : builder.defineInRange(option.key, option.fallback.doubleValue(), option.min.doubleValue(), option.max.doubleValue()));
