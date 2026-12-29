@@ -2,11 +2,14 @@
 
 <img src="branding/banner.gif" alt="Host's Delight: Cooking monsters? How rude. Cook dinner for them instead!" width="100%">
 
+[![Downloads on CurseForge](https://img.shields.io/curseforge/dt/1916058?style=for-the-badge&logo=curseforge&logoColor=white&label=Downloads&labelColor=2b0f18&color=f16436)](https://www.curseforge.com/minecraft/mc-mods/hosts-delight)
 [![Minecraft LTS: 1.20.1, 1.21.1 and 26.x](https://img.shields.io/badge/Minecraft%20LTS-1.20.1%20%C2%B7%201.21.1%20%C2%B7%2026.x-8a6fe0?style=for-the-badge&labelColor=2b0f18)](#supported-versions)
 [![Mod loaders: Fabric, Forge and NeoForge](https://img.shields.io/badge/Loaders-Fabric%20%C2%B7%20Forge%20%C2%B7%20NeoForge-f2a53c?style=for-the-badge&labelColor=2b0f18)](#supported-versions)
 [![Build](https://img.shields.io/github/actions/workflow/status/ISenseHostility/Hosts-Delight/build.yml?branch=main&style=for-the-badge&label=Build&labelColor=2b0f18&color=5fa04a)](https://github.com/ISenseHostility/Hosts-Delight/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-c23a3a?style=for-the-badge&labelColor=2b0f18)](LICENSE)
 
+<a href="https://www.curseforge.com/minecraft/mc-mods/hosts-delight"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
+<br>
 <a href="https://fabricmc.net/use/"><img src="branding/badges/fabric.png" alt="Runs on Fabric" height="40"></a>
 <a href="https://files.minecraftforge.net/"><img src="branding/badges/forge.png" alt="Runs on Forge" height="40"></a>
 <a href="https://neoforged.net/"><img src="branding/badges/neoforge.png" alt="Runs on NeoForge" height="40"></a>
@@ -177,7 +180,7 @@ Duskbells grow only at night, under the open sky, and twice as fast at full moon
 <a name="installation"></a>
 <img src="branding/headers/installation.gif" alt="Installation" width="100%">
 
-Pick the file for your Minecraft version and loader and put it in your `mods` folder, together with what it needs:
+Pick the [file for your Minecraft version and loader](https://www.curseforge.com/minecraft/mc-mods/hosts-delight/files) and put it in your `mods` folder, together with what it needs:
 
 | Minecraft | Loader | Also needs |
 | --- | --- | --- |
