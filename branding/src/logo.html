@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Host's Delight: logo</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1040px; height: 464px; }
+  .title { position: absolute; left: 0; top: 232px; width: 1040px; text-align: center; }
+  .wordmark { font-size: 200px; --o: 8px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title"><div class="wordmark">
+      <span class="back">Host's Delight</span>
+      <span class="front"><i class="cream">Host's</i> <i class="amber">Delight</i></span>
+    </div></div>
+  </div>
+</div>
+<script>
+  // The name on its own, without a background: three candles and the guests who came for them.
+  const { S, draw, candelabra, stage, play } = PX;
+  const view = stage(130, 58, 8), c = view.ctx;
+  const words = document.querySelectorAll('.front i');
+  play(16, 100, (k) => {
+    c.clearRect(0, 0, 130, 58);
+    const top = (spr, h) => ({ ...spr, h, data: spr.data.slice(0, h) });
+    draw(c, top(S.zombie({ blink: k === 12 }), 25), 12, 9);
+    draw(c, top(S.skeleton({ open: k > 7 && k < 12 && k % 2 === 0, blink: k === 3 }), 25), 32, 9);
+    draw(c, top(S.creeper({ blink: k === 7 }), 25), 80, 9);
+    draw(c, top(S.witch({ blink: k === 14 }), 32), 99, 2);
+    candelabra(c, 55, 13, k);
+    view.show();
+    words[0].style.setProperty('--gleam', Math.min(100, k * 14));
+    words[1].style.setProperty('--gleam', Math.min(100, Math.max(0, k - 4) * 14));
+  });
+</script>
+</body>
+</html>

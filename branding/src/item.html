@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Host's Delight: item icon</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>#art { width: 64px; height: 64px; }</style>
+</head>
+<body>
+<div id="art"></div>
+<script>
+  // A 64 px icon: an item texture at 4x, or one of the furniture sprites at 2x (3x for the small bell).
+  const { S, texture, stage, draw, compose, ready, param } = PX;
+  const sprites = {
+    table: () => S.table(28),
+    chair: () => S.chair(),
+    bell: () => S.bell(),
+    candelabra: () => { const s = S.candelabra(); return compose(s.w, s.h + 6, [[s, 0, 6], ...S.candelabra.flames.map(([x, y]) => [S.flame(1), x, y + 6])]); },
+  };
+  const wanted = param('sprite', null);
+  (wanted ? Promise.resolve(sprites[wanted]()) : texture(param('texture', 'item/duskbell'))).then((spr) => {
+    const n = wanted === 'bell' ? 21 : wanted ? 32 : 16, view = stage(n, n, Math.floor(64 / n));
+    draw(view.ctx, spr, Math.floor((n - spr.w) / 2), Math.floor((n - spr.h) / 2));
+    view.show();
+    ready();
+  }).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>
