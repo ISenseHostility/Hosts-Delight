@@ -76,8 +76,11 @@ subprojects {
     // A game that crashes before the first test can still exit without an error
     tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         def log = project.file('run/gametest/logs/latest.log')
+        // 1.20.1 keeps the world, and with it the mobs of the last run
+        def world = project.file('run/gametest/world')
         doFirst {
             log.delete()
+            world.deleteDir()
         }
         doLast {
             if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))

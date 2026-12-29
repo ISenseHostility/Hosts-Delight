@@ -47,12 +47,10 @@ tasks.named('jar') {
     manifest.attributes 'MixinConfigs': "${mod_id}.mixins.json"
 }
 
-// Forge gives the test server the same world as any other server, and keeps it. This starts over in the flat world the game itself tests in.
+// Forge gives the test server the same world as any other server. This makes it the flat world the game itself tests in.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def world = project.file('run/gametest/world')
     def properties = project.file('run/gametest/server.properties')
     doFirst {
-        world.deleteDir()
         properties.parentFile.mkdirs()
         properties.text = '''\
             level-type=minecraft:flat
