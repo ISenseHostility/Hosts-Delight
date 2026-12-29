@@ -17,7 +17,12 @@ import net.minecraft.world.level.Level;
 
 /** One silk wrap and up to eight of the same meal give those meals back, able to stack to 64. */
 public class SilkWrappingRecipe extends CustomRecipe {
+    /** There is nothing to tell two of them apart, and the game refuses to send any but the one it was told about. */
+    public static final SilkWrappingRecipe INSTANCE = new SilkWrappingRecipe();
     private static final int WRAPPED_STACK_SIZE = 64;
+
+    private SilkWrappingRecipe() {
+    }
 
     @Override
     public boolean matches(CraftingInput input, Level level) {

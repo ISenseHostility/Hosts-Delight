@@ -1,8 +1,8 @@
 name: build
-# Builds the mod for both loaders and plays out the in-game tests.
+# Builds the mod for every 26 version and both loaders, and plays out the in-game tests.
 on:
   push:
-    branches: ['main']
+    branches: ['26.x']
   pull_request:
   workflow_dispatch:
 
@@ -11,14 +11,16 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.name }} 1.21.1
+    name: ${{ matrix.loader }} ${{ matrix.mc }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        loader: [Fabric, NeoForge]
+        mc: ['26.4', '26.3', '26.2', '26.1']
         include:
-          - { name: Fabric, project: fabric }
-          - { name: NeoForge, project: neoforge }
+          - { loader: Fabric, project: fabric }
+          - { loader: NeoForge, project: neoforge }
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -27,18 +29,18 @@ jobs:
       - name: Setup JDK
         uses: actions/setup-java@v6
         with:
-          java-version: 21
+          java-version: 25
           distribution: temurin
           cache: 'gradle'
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build
-        run: ./gradlew :${{ matrix.project }}:build
+        run: ./gradlew :${{ matrix.project }}:build -Pmc=${{ matrix.mc }}
       - name: Run game tests
-        run: ./gradlew :${{ matrix.project }}:runGameTestServer
+        run: ./gradlew :${{ matrix.project }}:runGameTestServer -Pmc=${{ matrix.mc }}
       - name: Upload the jar
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }} 1.21.1
+          name: ${{ matrix.loader }} ${{ matrix.mc }}
           path: ${{ matrix.project }}/build/libs/*.jar
           if-no-files-found: error

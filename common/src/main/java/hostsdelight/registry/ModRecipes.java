@@ -10,7 +10,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 
 public final class ModRecipes {
     public static final Supplier<RecipeSerializer<SilkWrappingRecipe>> SILK_WRAPPING = Platform.INSTANCE.register(BuiltInRegistries.RECIPE_SERIALIZER, "silk_wrapping",
-            () -> new RecipeSerializer<>(MapCodec.unit(SilkWrappingRecipe::new), StreamCodec.unit(new SilkWrappingRecipe())));
+            () -> new RecipeSerializer<>(MapCodec.unit(SilkWrappingRecipe.INSTANCE), StreamCodec.unit(SilkWrappingRecipe.INSTANCE)));
 
     public static void register() {
     }

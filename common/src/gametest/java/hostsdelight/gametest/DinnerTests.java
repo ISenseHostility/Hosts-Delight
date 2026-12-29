@@ -12,6 +12,7 @@ import hostsdelight.guest.GuestState;
 import hostsdelight.guest.RingResult;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
@@ -20,6 +21,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -458,6 +461,22 @@ public class DinnerTests {
             recipe.value().placementInfo().ingredients().forEach(ingredient ->
                     helper.assertTrue(ingredient.items().findAny().isPresent(), "an ingredient of " + id + " matches nothing"));
         }
+        helper.succeed();
+    }
+
+    /** Some mods, and NeoForge itself, send recipes to players. One that can't be sent would keep everyone from joining. */
+    @GameTest(template = ARENA, batch = NIGHT)
+    public static void everyRecipeCanBeSent(GameTestHelper helper) {
+        int sent = 0;
+        for (RecipeHolder<?> recipe : helper.getLevel().recipeAccess().getRecipes()) {
+            if (recipe.id().identifier().getNamespace().equals(HostsDelight.MOD_ID)) {
+                RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+                RecipeHolder.STREAM_CODEC.encode(buffer, recipe);
+                helper.assertValueEqual(RecipeHolder.STREAM_CODEC.decode(buffer).id(), recipe.id(), "recipe");
+                sent++;
+            }
+        }
+        helper.assertTrue(sent > 20, "only " + sent + " recipes");
         helper.succeed();
     }
 
