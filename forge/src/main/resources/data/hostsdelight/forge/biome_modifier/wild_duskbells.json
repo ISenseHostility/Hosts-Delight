@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#hostsdelight:has_wild_duskbells",
+  "features": "hostsdelight:patch_wild_duskbells",
+  "step": "vegetal_decoration"
+}

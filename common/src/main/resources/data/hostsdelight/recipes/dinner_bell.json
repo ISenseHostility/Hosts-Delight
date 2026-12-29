@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "GNG"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "G": {
+      "tag": "hostsdelight:ingredients/gold_ingot"
+    },
+    "N": {
+      "tag": "hostsdelight:ingredients/iron_nugget"
+    }
+  },
+  "result": {
+    "item": "hostsdelight:dinner_bell"
+  }
+}

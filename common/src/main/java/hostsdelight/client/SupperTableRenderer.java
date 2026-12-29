@@ -40,7 +40,7 @@ public class SupperTableRenderer implements BlockEntityRenderer<SupperTableBlock
         poses.translate(0.5, 1.0, 0.5);
         poses.mulPose(Axis.YP.rotationDegrees(180.0F - sideOfDiner(table).toYRot()));
         if (table.getNapkin() != null) {
-            renderNapkin(table.getNapkin().getTextureDiffuseColor(), poses.last(), buffers.getBuffer(RenderType.entitySolid(NAPKIN)), above);
+            renderNapkin(table.getNapkin().getTextureDiffuseColors(), poses.last(), buffers.getBuffer(RenderType.entitySolid(NAPKIN)), above);
         }
         if (!dish.isEmpty()) {
             poses.translate(0.0, 0.05, 0.0);
@@ -52,7 +52,7 @@ public class SupperTableRenderer implements BlockEntityRenderer<SupperTableBlock
     }
 
     /** A folded napkin, on the diner's left. */
-    private static void renderNapkin(int color, PoseStack.Pose pose, VertexConsumer buffer, int light) {
+    private static void renderNapkin(float[] color, PoseStack.Pose pose, VertexConsumer buffer, int light) {
         float x0 = 4.75F / 16, x1 = 7.25F / 16, z0 = -3.5F / 16, z1 = 3.5F / 16, y = 0.75F / 16;
         quad(pose, buffer, color, light, 0, 1, 0, new float[][]{{x0, y, z0, 0, 0}, {x0, y, z1, 0, 1}, {x1, y, z1, 1, 1}, {x1, y, z0, 1, 0}});
         quad(pose, buffer, color, light, 0, 0, -1, new float[][]{{x1, 0, z0, 0, 0.1F}, {x0, 0, z0, 1, 0.1F}, {x0, y, z0, 1, 0}, {x1, y, z0, 0, 0}});
@@ -61,10 +61,10 @@ public class SupperTableRenderer implements BlockEntityRenderer<SupperTableBlock
         quad(pose, buffer, color, light, 1, 0, 0, new float[][]{{x1, 0, z1, 1, 1}, {x1, 0, z0, 1, 0}, {x1, y, z0, 0.9F, 0}, {x1, y, z1, 0.9F, 1}});
     }
 
-    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, int color, int light, float nx, float ny, float nz, float[][] corners) {
+    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, float[] color, int light, float nx, float ny, float nz, float[][] corners) {
         for (float[] corner : corners) {
-            buffer.addVertex(pose, corner[0], corner[1], corner[2]).setColor(color).setUv(corner[3], corner[4])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+            buffer.vertex(pose.pose(), corner[0], corner[1], corner[2]).color(color[0], color[1], color[2], 1.0F).uv(corner[3], corner[4])
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), nx, ny, nz).endVertex();
         }
     }
 

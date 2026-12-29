@@ -1,6 +1,5 @@
 package hostsdelight.block;
 
-import com.mojang.serialization.MapCodec;
 import hostsdelight.guest.EndReason;
 import hostsdelight.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -12,8 +11,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,7 +36,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The heart of a dinner: while it burns the truce holds, and when it goes out so does everyone's good manners. */
 public class CandelabraBlock extends BaseEntityBlock {
-    public static final MapCodec<CandelabraBlock> CODEC = simpleCodec(CandelabraBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** False once the candles have burnt down and need replacing. */
     public static final BooleanProperty CANDLES = BooleanProperty.create("candles");
@@ -52,32 +48,27 @@ public class CandelabraBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LIT, CANDLES);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return Block.canSupportCenter(level, pos.below(), Direction.UP);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return direction == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
     }
 
@@ -93,47 +84,49 @@ public class CandelabraBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof CandelabraBlockEntity candelabra)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
+        ItemStack stack = player.getItemInHand(hand);
         if (!state.getValue(CANDLES) && stack.is(ItemTags.CANDLES)) {
             if (!level.isClientSide) {
-                stack.consume(1, player);
+                useUp(stack, player);
                 candelabra.refill();
                 level.setBlockAndUpdate(pos, state.setValue(CANDLES, true));
                 level.playSound(null, pos, SoundEvents.CANDLE_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (state.getValue(CANDLES) && !state.getValue(LIT) && (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE))) {
             if (!level.isClientSide) {
                 if (stack.isDamageableItem()) {
-                    stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                    stack.hurtAndBreak(1, player, user -> user.broadcastBreakEvent(hand));
                 } else {
-                    stack.consume(1, player);
+                    useUp(stack, player);
                 }
                 level.setBlockAndUpdate(pos, state.setValue(LIT, true));
                 level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!state.getValue(LIT) || !player.getMainHandItem().isEmpty()) {
+        if (hand == InteractionHand.OFF_HAND || !state.getValue(LIT) || !stack.isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (level.getBlockEntity(pos) instanceof CandelabraBlockEntity candelabra && !level.isClientSide) {
+        if (!level.isClientSide) {
             candelabra.goOut(true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    private static void useUp(ItemStack stack, Player player) {
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+    }
+
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof CandelabraBlockEntity candelabra) {
             candelabra.endDinner(EndReason.CANDLES_OUT, null);
         }

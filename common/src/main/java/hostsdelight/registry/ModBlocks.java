@@ -42,7 +42,7 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(DuskbellBlock.OPEN) ? DuskbellBlock.LIGHT : 0).pushReaction(PushReaction.DESTROY));
 
     public static final Supplier<WildCropBlock> WILD_DUSKBELLS = register("wild_duskbells",
-            properties -> new WildCropBlock(MobEffects.NIGHT_VISION, 6, properties), BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS));
+            properties -> new WildCropBlock(MobEffects.NIGHT_VISION, 6, properties), BlockBehaviour.Properties.copy(Blocks.TALL_GRASS));
 
     private static <T extends Block> Supplier<T> register(String name, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties) {
         return Platform.INSTANCE.register(BuiltInRegistries.BLOCK, name, () -> factory.apply(properties));

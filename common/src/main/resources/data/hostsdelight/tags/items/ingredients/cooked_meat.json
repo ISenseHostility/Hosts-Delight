@@ -1,0 +1,45 @@
+{
+  "values": [
+    "minecraft:cooked_beef",
+    "minecraft:cooked_chicken",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_porkchop",
+    "minecraft:cooked_rabbit",
+    "farmersdelight:beef_patty",
+    "farmersdelight:cooked_bacon",
+    "farmersdelight:cooked_chicken_cuts",
+    "farmersdelight:cooked_mutton_chops",
+    {
+      "id": "#forge:cooked_beef",
+      "required": false
+    },
+    {
+      "id": "#forge:cooked_chicken",
+      "required": false
+    },
+    {
+      "id": "#forge:cooked_mutton",
+      "required": false
+    },
+    {
+      "id": "#forge:cooked_pork",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooked_meats/cooked_beef",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooked_meats/cooked_chicken",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooked_meats/cooked_mutton",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooked_meats/cooked_pork",
+      "required": false
+    }
+  ]
+}

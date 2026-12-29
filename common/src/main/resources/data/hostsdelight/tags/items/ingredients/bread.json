@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:bread",
+    {
+      "id": "#forge:bread",
+      "required": false
+    },
+    {
+      "id": "#c:foods/breads",
+      "required": false
+    }
+  ]
+}

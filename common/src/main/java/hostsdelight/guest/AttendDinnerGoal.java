@@ -1,7 +1,6 @@
 package hostsdelight.guest;
 
 import hostsdelight.HostsConfig;
-import hostsdelight.HostsDelight;
 import hostsdelight.block.DiningChairBlock;
 import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.entity.SeatEntity;
@@ -9,10 +8,10 @@ import hostsdelight.mixin.PhantomAccessor;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
@@ -31,7 +30,6 @@ import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CropBlock;
@@ -48,7 +46,7 @@ public class AttendDinnerGoal extends Goal {
     /** How long a guest who ate leaves people alone, and stays too full for another dinner. */
     static final int FED_CALM_TICKS = 6000;
 
-    private static final ResourceLocation RANGE_MODIFIER = HostsDelight.id("invited");
+    private static final UUID RANGE_MODIFIER = UUID.fromString("6c1a4a7e-53d0-4c0b-9a55-0f7d1b4b8e21");
     private static final int ARRIVAL_TIMEOUT = 1800;
     private static final int LOOK_AT_PLATES_AT = 20;
     private static final int FIRST_BITE_AT = 40;
@@ -133,7 +131,8 @@ public class AttendDinnerGoal extends Goal {
         }
         AttributeInstance range = mob.getAttribute(Attributes.FOLLOW_RANGE);
         if (range != null) {
-            range.addOrUpdateTransientModifier(new AttributeModifier(RANGE_MODIFIER, HostsConfig.INVITE_RANGE.get() * 1.5, AttributeModifier.Operation.ADD_VALUE));
+            range.removeModifier(RANGE_MODIFIER);
+            range.addTransientModifier(new AttributeModifier(RANGE_MODIFIER, "hostsdelight:invited", HostsConfig.INVITE_RANGE.get() * 1.5, AttributeModifier.Operation.ADDITION));
         }
         mob.getNavigation().setMaxVisitedNodesMultiplier(6.0F);
         Path path = mob.getNavigation().createPath(chair, 2);
@@ -307,7 +306,7 @@ public class AttendDinnerGoal extends Goal {
         mob.getLookControl().setLookAt(rival);
         if (ticks % SHOT_INTERVAL == 0) {
             Vec3 aim = rival.getBoundingBox().getCenter().subtract(mob.getEyePosition());
-            Arrow arrow = new Arrow(mob.level(), mob, new ItemStack(Items.ARROW), null);
+            Arrow arrow = new Arrow(mob.level(), mob);
             arrow.setBaseDamage(4.0);
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
             arrow.shoot(aim.x, aim.y, aim.z, 1.6F, 0.0F);
@@ -386,7 +385,7 @@ public class AttendDinnerGoal extends Goal {
         if (state.getBlock() instanceof CropBlock block) {
             return !block.isMaxAge(state);
         }
-        return state.getBlock() instanceof BonemealableBlock block && block.isValidBonemealTarget(mob.level(), pos, state);
+        return state.getBlock() instanceof BonemealableBlock block && block.isValidBonemealTarget(mob.level(), pos, state, false);
     }
 
     private static void grow(ServerLevel level, BlockPos pos) {

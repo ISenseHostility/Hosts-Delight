@@ -99,7 +99,8 @@ public class WardenFeast extends Dinner {
             arrived = true;
             warden.playSound(SoundEvents.WARDEN_NEARBY_CLOSEST, 5.0F, 1.0F);
             tell(Component.translatable("hostsdelight.warden.coming"));
-            if (level().getPlayerByUUID(host()) instanceof Player player) {
+            Player player = level().getPlayerByUUID(host());
+            if (player != null) {
                 ModAttachments.LAST_WARDEN_FEAST.set(player, Dinners.tonight(level()));
             }
         }, () -> {

@@ -6,14 +6,15 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,11 +60,21 @@ public class SeatEntity extends Entity {
         }
     }
 
-    /** Most mobs sit where the game puts them. Endermen would hover on their long legs, and spiders and phantoms would vanish behind the table. */
+    /** Mobs sit where Minecraft 1.21 puts them, as here most would hover above the chair. */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        double lift = passenger instanceof EnderMan ? -1.3 : passenger instanceof Phantom ? 0.6 : passenger instanceof Spider ? 0.35 : 0.0;
-        return super.getPassengerAttachmentPoint(passenger, dimensions, scale).add(0.0, lift, 0.0);
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        if (hasPassenger(passenger)) {
+            move.accept(passenger, getX(), getY() + lift(passenger), getZ());
+        }
+    }
+
+    /** Endermen would still hover on their long legs, and spiders and phantoms would vanish behind the table. */
+    private static double lift(Entity passenger) {
+        if (passenger instanceof Zombie zombie) {
+            return zombie.isBaby() ? -0.35 : -0.7;
+        }
+        return passenger instanceof AbstractSkeleton ? -0.7 : passenger instanceof Player ? -0.6 : passenger instanceof EnderMan ? -1.3
+                : passenger instanceof Phantom ? 0.475 : passenger instanceof Spider ? 0.35 : 0.0;
     }
 
     /** Stand the sitter on the floor beside the chair, away from the table first, rather than on top of the chair. */
@@ -83,7 +94,7 @@ public class SeatEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override

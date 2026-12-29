@@ -23,7 +23,10 @@ public class HostsDelightFabricClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.SUPPER_TABLE.get(), SupperTableRenderer::new);
         // Fabric does not read the render type from the models.
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.DUSKBELLS.get(), ModBlocks.WILD_DUSKBELLS.get());
-        ItemTooltipCallback.EVENT.register((stack, context, flag, tooltip) -> DishTooltip.showTastes(stack, tooltip));
-        ClientPlayNetworking.registerGlobalReceiver(OpenGuestbookPayload.TYPE, (payload, context) -> GuestbookScreen.open(payload));
+        ItemTooltipCallback.EVENT.register((stack, flag, tooltip) -> DishTooltip.showTastes(stack, tooltip));
+        ClientPlayNetworking.registerGlobalReceiver(OpenGuestbookPayload.ID, (client, handler, buffer, sender) -> {
+            OpenGuestbookPayload payload = OpenGuestbookPayload.read(buffer);
+            client.execute(() -> GuestbookScreen.open(payload));
+        });
     }
 }

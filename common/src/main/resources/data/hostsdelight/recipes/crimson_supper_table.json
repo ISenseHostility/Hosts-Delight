@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hostsdelight:supper_table",
+  "pattern": [
+    " C ",
+    "SSS",
+    "F F"
+  ],
+  "key": {
+    "C": {
+      "item": "farmersdelight:canvas"
+    },
+    "S": {
+      "item": "minecraft:crimson_slab"
+    },
+    "F": {
+      "item": "minecraft:crimson_fence"
+    }
+  },
+  "result": {
+    "item": "hostsdelight:crimson_supper_table",
+    "count": 3
+  }
+}

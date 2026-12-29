@@ -3,39 +3,36 @@ package hostsdelight.guest;
 import hostsdelight.HostsDelight;
 import hostsdelight.Platform;
 import hostsdelight.block.SupperTableBlockEntity;
-import hostsdelight.registry.ModComponents;
+import hostsdelight.item.DishNotes;
+import hostsdelight.mixin.SuspiciousStewAccessor;
 import hostsdelight.registry.ModItems;
 import hostsdelight.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BowlFoodItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.item.SuspiciousStewItem;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -47,7 +44,7 @@ public final class Gifts {
     /** Arrows pass their effect on in full, so the long effects of a good meal are cut to something fair. */
     private static final int HARMFUL_ARROW_TICKS = 300;
     private static final int OTHER_ARROW_TICKS = 1200;
-    private static final ResourceKey<LootTable> ZOMBIE_WITHOUT_CROPS = ResourceKey.create(Registries.LOOT_TABLE, HostsDelight.id("gifts/zombie"));
+    private static final ResourceLocation ZOMBIE_WITHOUT_CROPS = HostsDelight.id("gifts/zombie");
 
     /** The gift for a finished dish. A zombie with crops to tend gives its time instead, so its list is empty. Regulars bring twice as much. */
     static List<ItemStack> from(Dinner dinner, Mob guest, GuestType type, ItemStack dish, boolean willTendCrops) {
@@ -79,27 +76,35 @@ public final class Gifts {
         if (effects.isEmpty()) {
             return new ItemStack(Items.ARROW, ARROWS);
         }
-        ItemStack arrows = new ItemStack(Items.TIPPED_ARROW, ARROWS);
-        arrows.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.empty(), effects));
-        arrows.set(DataComponents.ITEM_NAME, Component.translatable("item.hostsdelight.flavoured_arrow", dish.getHoverName()));
+        ItemStack arrows = potion(new ItemStack(Items.TIPPED_ARROW, ARROWS), effects);
+        DishNotes.name(arrows, Component.translatable("item.hostsdelight.flavoured_arrow", dish.getHoverName()));
         return arrows;
+    }
+
+    /** Without a colour of their own, potions like these would all be pink. */
+    private static ItemStack potion(ItemStack stack, List<MobEffectInstance> effects) {
+        stack.getOrCreateTag().putInt(PotionUtils.TAG_CUSTOM_POTION_COLOR, PotionUtils.getColor(effects));
+        return PotionUtils.setCustomEffects(stack, effects);
     }
 
     private static List<MobEffectInstance> effectsOf(ItemStack dish) {
         List<MobEffectInstance> effects = new ArrayList<>();
-        FoodProperties food = dish.get(DataComponents.FOOD);
+        FoodProperties food = dish.getItem().getFoodProperties();
         if (food != null) {
-            food.effects().forEach(possible -> effects.add(forArrow(possible.effect())));
+            food.getEffects().forEach(possible -> effects.add(forArrow(possible.getFirst())));
         }
-        SuspiciousStewEffects stew = dish.get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
-        if (stew != null) {
-            stew.effects().forEach(entry -> effects.add(forArrow(entry.createEffectInstance())));
+        MobEffectInstance seasoning = DishNotes.seasoning(dish);
+        if (seasoning != null) {
+            effects.add(forArrow(seasoning));
+        }
+        if (dish.is(Items.SUSPICIOUS_STEW)) {
+            SuspiciousStewAccessor.hostsdelight$listEffects(dish, effect -> effects.add(forArrow(effect)));
         }
         return effects;
     }
 
     private static MobEffectInstance forArrow(MobEffectInstance effect) {
-        int limit = effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL ? HARMFUL_ARROW_TICKS : OTHER_ARROW_TICKS;
+        int limit = effect.getEffect().getCategory() == MobEffectCategory.HARMFUL ? HARMFUL_ARROW_TICKS : OTHER_ARROW_TICKS;
         int duration = effect.isInfiniteDuration() ? limit : Math.min(effect.getDuration(), limit);
         return new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier());
     }
@@ -107,18 +112,17 @@ public final class Gifts {
     /** Stirs a potion effect into another dish on the table, or into a bottle if there is no other dish. */
     private static List<ItemStack> bewitch(Dinner dinner, boolean regular) {
         RandomSource random = dinner.level().random;
-        Holder<MobEffect> seasoning = BuiltInRegistries.MOB_EFFECT.getRandomElementOf(ModTags.WITCH_SEASONINGS, random).orElse(MobEffects.LUCK);
-        MobEffectInstance effect = new MobEffectInstance(seasoning, seasoning.value().isInstantenous() ? 1 : regular ? SEASONING_TICKS * 2 : SEASONING_TICKS);
+        MobEffect seasoning = BuiltInRegistries.MOB_EFFECT.getTag(ModTags.WITCH_SEASONINGS).flatMap(tag -> tag.getRandomElement(random)).map(Holder::value).orElse(MobEffects.LUCK);
+        MobEffectInstance effect = new MobEffectInstance(seasoning, seasoning.isInstantenous() ? 1 : regular ? SEASONING_TICKS * 2 : SEASONING_TICKS);
 
         List<SupperTableBlockEntity> plates = new ArrayList<>(dinner.tables().stream()
-                .filter(table -> table.getDish().has(DataComponents.FOOD) && !table.getDish().has(ModComponents.BEWITCHED.get())).toList());
+                .filter(table -> table.getDish().isEdible() && DishNotes.seasoning(table.getDish()) == null).toList());
         if (plates.stream().anyMatch(table -> !dinner.isSpokenFor(table))) {
             plates.removeIf(dinner::isSpokenFor); // Rather the host's supper than another guest's.
         }
         if (plates.isEmpty()) {
-            ItemStack bottle = new ItemStack(Items.POTION);
-            bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.empty(), List.of(effect)));
-            bottle.set(DataComponents.ITEM_NAME, Component.translatable("item.hostsdelight.witchs_thanks"));
+            ItemStack bottle = potion(new ItemStack(Items.POTION), List.of(effect));
+            DishNotes.name(bottle, Component.translatable("item.hostsdelight.witchs_thanks"));
             return List.of(bottle);
         }
         SupperTableBlockEntity table = plates.get(random.nextInt(plates.size()));
@@ -132,16 +136,13 @@ public final class Gifts {
 
     public static ItemStack seasoned(ItemStack dish, MobEffectInstance effect) {
         ItemStack result = dish.copy();
-        FoodProperties food = result.get(DataComponents.FOOD);
-        List<FoodProperties.PossibleEffect> effects = new ArrayList<>(food.effects());
-        effects.addAll(new FoodProperties.Builder().effect(effect, 1.0F).build().effects());
-        result.set(DataComponents.FOOD, new FoodProperties(food.nutrition(), food.saturation(), food.canAlwaysEat(), food.eatSeconds(), food.usingConvertsTo(), effects));
-        result.set(ModComponents.BEWITCHED.get(), Unit.INSTANCE);
-        result.set(DataComponents.ITEM_NAME, Component.translatable("item.hostsdelight.bewitched_dish", dish.getHoverName()));
-        List<Component> lore = new ArrayList<>(result.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
-        lore.add(Component.translatable("item.hostsdelight.bewitched_dish.tooltip", effect.getEffect().value().getDisplayName())
+        DishNotes.season(result, effect);
+        DishNotes.name(result, Component.translatable("item.hostsdelight.bewitched_dish", dish.getHoverName()));
+        // Farmer's Delight lists the effects of each kind of dish, but not that of a single one, so this also says how long it lasts.
+        Component name = effect.getEffect().getDisplayName();
+        Component described = effect.getEffect().isInstantenous() ? name : Component.translatable("potion.withDuration", name, MobEffectUtil.formatDuration(effect, 1.0F));
+        DishNotes.addLore(result, Component.translatable("item.hostsdelight.bewitched_dish.tooltip", described)
                 .withStyle(style -> style.withItalic(false).withColor(ChatFormatting.LIGHT_PURPLE)));
-        result.set(DataComponents.LORE, new ItemLore(lore));
         return result;
     }
 
@@ -155,13 +156,13 @@ public final class Gifts {
         dinner.tell(Component.translatable("hostsdelight.gift.phantom"));
     }
 
-    static List<ItemStack> roll(Mob guest, ResourceKey<LootTable> table) {
+    static List<ItemStack> roll(Mob guest, ResourceLocation table) {
         ServerLevel level = (ServerLevel) guest.level();
         LootParams params = new LootParams.Builder(level)
                 .withParameter(LootContextParams.THIS_ENTITY, guest)
                 .withParameter(LootContextParams.ORIGIN, guest.position())
                 .create(LootContextParamSets.GIFT);
-        return level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params);
+        return level.getServer().getLootData().getLootTable(table).getRandomItems(params);
     }
 
     static ItemStack emptyContainer(ItemStack dish) {
@@ -169,8 +170,8 @@ public final class Gifts {
         if (!container.isEmpty()) {
             return container;
         }
-        FoodProperties food = dish.get(DataComponents.FOOD);
-        return food == null ? ItemStack.EMPTY : food.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
+        // The game's own stews keep it to themselves that they come in a bowl.
+        return dish.getItem() instanceof BowlFoodItem || dish.getItem() instanceof SuspiciousStewItem ? new ItemStack(Items.BOWL) : ItemStack.EMPTY;
     }
 
     private Gifts() {

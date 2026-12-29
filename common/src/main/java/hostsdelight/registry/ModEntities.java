@@ -15,7 +15,7 @@ public final class ModEntities {
      */
     public static final Supplier<EntityType<SeatEntity>> SEAT = Platform.INSTANCE.register(BuiltInRegistries.ENTITY_TYPE, "seat",
             () -> EntityType.Builder.<SeatEntity>of(SeatEntity::new, MobCategory.MISC)
-                    .sized(0.25F, 0.1F).passengerAttachments(0.0F).noSummon().fireImmune()
+                    .sized(0.25F, 0.1F).noSummon().fireImmune()
                     .clientTrackingRange(8).updateInterval(20).build("minecraft:marker"));
 
     public static void register() {

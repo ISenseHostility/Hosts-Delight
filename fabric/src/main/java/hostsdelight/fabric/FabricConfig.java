@@ -16,7 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
-/** Fabric has no config files of its own. This reads and writes the same file as NeoForge does, comments included. */
+/** Fabric has no config files of its own. This reads and writes the same file as Forge does, comments included. */
 final class FabricConfig {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve(HostsDelight.MOD_ID + "-common.toml");

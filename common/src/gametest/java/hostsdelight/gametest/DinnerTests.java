@@ -1,5 +1,11 @@
 package hostsdelight.gametest;
 
+import static hostsdelight.gametest.TestTools.assertValueEqual;
+import static hostsdelight.gametest.TestTools.encase;
+import static hostsdelight.gametest.TestTools.entities;
+import static hostsdelight.gametest.TestTools.findOneEntity;
+import static hostsdelight.gametest.TestTools.serverPlayer;
+
 import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
 import hostsdelight.block.CandelabraBlock;
@@ -15,7 +21,6 @@ import hostsdelight.registry.ModItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -34,7 +39,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.item.SuspiciousStewItem;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -94,7 +100,7 @@ public class DinnerTests {
     public static void bellIsRefusedByDay(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         helper.runAfterDelay(5, () -> {
-            helper.assertValueEqual(ring(helper), RingResult.NOT_NIGHT, "bell by day");
+            assertValueEqual(ring(helper), RingResult.NOT_NIGHT, "bell by day");
             helper.succeed();
         });
     }
@@ -103,14 +109,14 @@ public class DinnerTests {
     public static void bellExplainsWhatIsMissing(GameTestHelper helper) {
         floor(helper);
         helper.runAfterDelay(5, () -> {
-            helper.assertValueEqual(ring(helper), RingResult.NO_CANDLES, "no candelabra");
+            assertValueEqual(ring(helper), RingResult.NO_CANDLES, "no candelabra");
             layTable(helper, ItemStack.EMPTY);
-            helper.assertValueEqual(ring(helper), RingResult.NO_DISHES, "empty plate");
+            assertValueEqual(ring(helper), RingResult.NO_DISHES, "empty plate");
             table(helper, TABLE).setDish(new ItemStack(Items.COOKED_BEEF));
-            helper.assertValueEqual(ring(helper), RingResult.NO_DISHES, "a dish nobody likes");
+            assertValueEqual(ring(helper), RingResult.NO_DISHES, "a dish nobody likes");
             table(helper, TABLE).setDish(new ItemStack(ModItems.LEFTOVER_HASH.get()));
-            helper.assertValueEqual(ring(helper), RingResult.STARTED, "ready");
-            helper.assertValueEqual(ring(helper), RingResult.ALREADY_SERVING, "second ring");
+            assertValueEqual(ring(helper), RingResult.STARTED, "ready");
+            assertValueEqual(ring(helper), RingResult.ALREADY_SERVING, "second ring");
             helper.succeed();
         });
     }
@@ -129,7 +135,7 @@ public class DinnerTests {
             helper.assertTrue(helper.getBlockState(crop).getValue(CropBlock.AGE) >= 1, "the zombie should have grown the wheat");
             helper.assertBlockPresent(Blocks.FARMLAND, crop.below());
             helper.assertTrue(table(helper, TABLE).getDish().is(Items.BOWL), "the empty bowl should be left on the table");
-            helper.assertValueEqual(GuestState.of(zombie).phase(), GuestState.Phase.TENDING, "phase");
+            assertValueEqual(GuestState.of(zombie).phase(), GuestState.Phase.TENDING, "phase");
         });
     }
 
@@ -153,15 +159,15 @@ public class DinnerTests {
     @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void skeletonLeavesArrowsFlavouredByTheMeal(GameTestHelper helper) {
         ItemStack stew = new ItemStack(Items.SUSPICIOUS_STEW);
-        stew.set(DataComponents.SUSPICIOUS_STEW_EFFECTS, new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(MobEffects.WITHER, 160))));
+        SuspiciousStewItem.saveMobEffect(stew, MobEffects.WITHER, 160);
         layTable(helper, stew);
         guest(helper, EntityType.SKELETON, CORNER);
         ringSoon(helper);
         helper.succeedWhen(() -> {
             ItemStack arrows = table(helper, TABLE).getDish();
             helper.assertTrue(arrows.is(Items.TIPPED_ARROW) && arrows.getCount() == 8, "expected 8 tipped arrows, found " + arrows);
-            var effect = arrows.get(DataComponents.POTION_CONTENTS).customEffects().getFirst();
-            helper.assertTrue(effect.is(MobEffects.WITHER) && effect.getDuration() == 160, "expected 8 seconds of wither, found " + effect);
+            var effect = PotionUtils.getCustomEffects(arrows).get(0);
+            helper.assertTrue(effect.getEffect() == MobEffects.WITHER && effect.getDuration() == 160, "expected 8 seconds of wither, found " + effect);
         });
     }
 
@@ -193,8 +199,8 @@ public class DinnerTests {
             }
         }
         guest(helper, EntityType.SKELETON, new BlockPos(2, 2, 3));
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(
-                Dinners.ring(helper.getLevel(), helper.absolutePos(candles.east()), helper.makeMockPlayer(GameType.SURVIVAL)), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(
+                Dinners.ring(helper.getLevel(), helper.absolutePos(candles.east()), helper.makeMockSurvivalPlayer()), RingResult.STARTED, "bell"));
         helper.succeedWhen(() -> helper.assertTrue(table(helper, table).getDish().is(Items.TIPPED_ARROW), "the skeleton should have eaten"));
     }
 
@@ -219,13 +225,13 @@ public class DinnerTests {
     @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 600)
     public static void truceStopsMobsUntilTheHostStrikes(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
-        Player host = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player host = helper.makeMockSurvivalPlayer();
         host.moveTo(helper.absoluteVec(new Vec3(8.5, 2, 9.5)));
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
         Mob bystander = helper.spawnWithNoFreeWill(EntityType.SPIDER, new BlockPos(5, 2, 10));
         ringSoon(helper);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
                 .thenExecute(() -> {
                     helper.assertTrue(guest.isPassenger(), "a seated guest should be on its chair");
                     guest.setTarget(host);
@@ -262,7 +268,7 @@ public class DinnerTests {
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
         ringSoon(helper);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
                 .thenExecute(() -> table(helper, TABLE).takeDish())
                 .thenWaitUntil(() -> helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, false))
                 .thenExecute(() -> helper.assertTrue(candelabra(helper).getDinner() == null, "the dinner should be over"))
@@ -292,7 +298,7 @@ public class DinnerTests {
         ringSoon(helper);
         helper.succeedWhen(() -> {
             helper.assertFalse(creeper.isAlive(), "the skeleton should have won");
-            boolean disc = helper.getEntities(EntityType.ITEM).stream().anyMatch(item -> item.getItem().is(ItemTags.CREEPER_DROP_MUSIC_DISCS));
+            boolean disc = entities(helper, EntityType.ITEM).stream().anyMatch(item -> item.getItem().is(ItemTags.CREEPER_DROP_MUSIC_DISCS));
             helper.assertTrue(disc, "the creeper should have dropped a music disc");
             helper.assertTrue(table(helper, TABLE).getDish().is(Items.TIPPED_ARROW), "the skeleton should go back to its meal");
             helper.assertTrue(skeleton.isAlive(), "the skeleton should be fine");
@@ -314,7 +320,7 @@ public class DinnerTests {
                     helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, false);
                     helper.assertBlockProperty(CANDLES, CandelabraBlock.CANDLES, false);
                     helper.assertFalse(GuestState.of(guest).isActive(), "the truce should be over");
-                    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+                    Player player = helper.makeMockSurvivalPlayer();
                     use(helper, player, new ItemStack(Items.FLINT_AND_STEEL), CANDLES);
                     helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, false);
                     use(helper, player, new ItemStack(Items.RED_CANDLE), CANDLES);
@@ -352,26 +358,26 @@ public class DinnerTests {
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
         ringSoon(helper);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(guest).phase(), GuestState.Phase.SEATED, "phase"))
                 .thenExecute(() -> {
                     ServerLevel level = helper.getLevel();
                     BlockPos pos = helper.absolutePos(CANDLES);
-                    CompoundTag savedCandles = candelabra(helper).saveWithFullMetadata(level.registryAccess());
+                    CompoundTag savedCandles = candelabra(helper).saveWithFullMetadata();
                     var seat = guest.getVehicle();
                     CompoundTag savedSeat = new CompoundTag();
                     helper.assertTrue(seat.save(savedSeat), "the seat should be saved along with its guest");
                     guest.discard();
                     seat.discard();
                     level.removeBlockEntity(pos);
-                    level.setBlockEntity(BlockEntity.loadStatic(pos, level.getBlockState(pos), savedCandles, level.registryAccess()));
+                    level.setBlockEntity(BlockEntity.loadStatic(pos, level.getBlockState(pos), savedCandles));
                     level.tryAddFreshEntityWithPassengers(EntityType.loadEntityRecursive(savedSeat, level, entity -> entity));
                 })
                 .thenIdle(5)
                 .thenExecute(() -> {
                     helper.assertTrue(candelabra(helper).getDinner() != null, "the dinner should resume");
-                    Mob loaded = helper.findOneEntity(EntityType.ZOMBIE);
-                    helper.assertValueEqual(GuestState.of(loaded).phase(), GuestState.Phase.SEATED, "phase after reload");
-                    helper.assertValueEqual(candelabra(helper).getDinner().guestCount(), 1, "guests after reload");
+                    Mob loaded = findOneEntity(helper, EntityType.ZOMBIE);
+                    assertValueEqual(GuestState.of(loaded).phase(), GuestState.Phase.SEATED, "phase after reload");
+                    assertValueEqual(candelabra(helper).getDinner().guestCount(), 1, "guests after reload");
                 })
                 .thenWaitUntil(() -> helper.assertFalse(table(helper, TABLE).getDish().is(ModItems.LEFTOVER_HASH.get()), "the guest should finish its meal"))
                 .thenSucceed();
@@ -380,7 +386,7 @@ public class DinnerTests {
     @GameTest(template = ARENA, batch = NIGHT)
     public static void tableHoldsOneDishAndDropsItWhenBroken(GameTestHelper helper) {
         layTable(helper, ItemStack.EMPTY);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = helper.makeMockSurvivalPlayer();
         helper.setBlock(TABLE.above(), ModBlocks.CANDELABRA.get());
         use(helper, player, new ItemStack(Items.APPLE, 3), TABLE);
         helper.assertTrue(table(helper, TABLE).getDish().isEmpty(), "there is no room for a plate under a candelabra");
@@ -404,10 +410,10 @@ public class DinnerTests {
         layTable(helper, new ItemStack(Items.APPLE));
         SupperTableBlockEntity table = table(helper, TABLE);
         SupperTableBlockEntity seen = new SupperTableBlockEntity(table.getBlockPos(), table.getBlockState());
-        receive(helper, seen, table.getUpdatePacket());
+        receive(seen, table.getUpdatePacket());
         helper.assertTrue(seen.getDish().is(Items.APPLE), "players should see the apple");
         table.takeDish();
-        receive(helper, seen, table.getUpdatePacket());
+        receive(seen, table.getUpdatePacket());
         helper.assertTrue(seen.getDish().isEmpty(), "players should see it being taken, but still see " + seen.getDish());
         helper.succeed();
     }
@@ -420,7 +426,7 @@ public class DinnerTests {
         }
         helper.setBlock(new BlockPos(6, 3, 6), Blocks.OBSIDIAN);
         helper.setBlock(new BlockPos(8, 3, 6), Blocks.CHEST);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = serverPlayer(helper);
         player.setGameMode(GameType.SURVIVAL);
         ItemStack burps = new ItemStack(ModItems.CONTAINED_BURP.get(), 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, burps);
@@ -429,13 +435,13 @@ public class DinnerTests {
         burps.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, burps, new BlockHitResult(Vec3.atCenterOf(clicked), Direction.NORTH, clicked, false)));
         player.server.getPlayerList().remove(player);
 
-        int cobble = helper.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
-        helper.assertValueEqual(cobble, 25, "cobblestone dropped");
+        int cobble = entities(helper, EntityType.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+        assertValueEqual(cobble, 25, "cobblestone dropped");
         helper.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(6, 3, 6));
         helper.assertBlockPresent(Blocks.CHEST, new BlockPos(8, 3, 6));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(7, 4, 7));
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(7, 4, 8));
-        helper.assertValueEqual(burps.getCount(), 1, "burps left");
+        assertValueEqual(burps.getCount(), 1, "burps left");
         helper.succeed();
     }
 
@@ -447,9 +453,9 @@ public class DinnerTests {
                 "guestbook", "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea",
                 "cooking/duskbell_risotto", "cooking/candied_duskbells", "cooking/mulled_duskbell", "cooking/midnight_platter")) {
             var recipe = recipes.byKey(HostsDelight.id(id)).orElseThrow(() -> new GameTestAssertException("no recipe " + id));
-            Item result = recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem();
+            Item result = recipe.getResultItem(helper.getLevel().registryAccess()).getItem();
             helper.assertTrue(result != Items.AIR, "empty result for " + id);
-            recipe.value().getIngredients().stream().filter(ingredient -> !ingredient.isEmpty() || ingredient.getItems().length > 0).forEach(ingredient ->
+            recipe.getIngredients().stream().filter(ingredient -> !ingredient.isEmpty() || ingredient.getItems().length > 0).forEach(ingredient ->
                     helper.assertTrue(ingredient.getItems().length > 0 && !ingredient.getItems()[0].is(Items.BARRIER), "an ingredient of " + id + " matches nothing"));
         }
         helper.succeed();
@@ -462,6 +468,7 @@ public class DinnerTests {
     }
 
     static void floor(GameTestHelper helper, int sizeX, int sizeZ) {
+        encase(helper, sizeX, sizeZ);
         for (int x = 0; x < sizeX; x++) {
             for (int z = 0; z < sizeZ; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.SMOOTH_STONE);
@@ -487,7 +494,7 @@ public class DinnerTests {
     }
 
     static RingResult ring(GameTestHelper helper) {
-        return ring(helper, helper.makeMockPlayer(GameType.SURVIVAL));
+        return ring(helper, helper.makeMockSurvivalPlayer());
     }
 
     static RingResult ring(GameTestHelper helper, Player host) {
@@ -495,11 +502,11 @@ public class DinnerTests {
     }
 
     static void ringSoon(GameTestHelper helper) {
-        ringSoon(helper, helper.makeMockPlayer(GameType.SURVIVAL));
+        ringSoon(helper, helper.makeMockSurvivalPlayer());
     }
 
     static void ringSoon(GameTestHelper helper, Player host) {
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
     }
 
     static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
@@ -508,17 +515,17 @@ public class DinnerTests {
     }
 
     /** Does what the game does with this packet on the side of the players. */
-    private static void receive(GameTestHelper helper, BlockEntity seen, ClientboundBlockEntityDataPacket packet) {
-        if (!packet.getTag().isEmpty()) {
-            seen.loadWithComponents(packet.getTag(), helper.getLevel().registryAccess());
+    private static void receive(BlockEntity seen, ClientboundBlockEntityDataPacket packet) {
+        if (packet.getTag() != null) {
+            seen.load(packet.getTag());
         }
     }
 
     static SupperTableBlockEntity table(GameTestHelper helper, BlockPos pos) {
-        return helper.getBlockEntity(pos);
+        return (SupperTableBlockEntity) helper.getBlockEntity(pos);
     }
 
     static CandelabraBlockEntity candelabra(GameTestHelper helper) {
-        return helper.getBlockEntity(CANDLES);
+        return (CandelabraBlockEntity) helper.getBlockEntity(CANDLES);
     }
 }

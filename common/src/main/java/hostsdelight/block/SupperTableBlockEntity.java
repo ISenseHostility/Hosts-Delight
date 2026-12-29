@@ -2,7 +2,6 @@ package hostsdelight.block;
 
 import hostsdelight.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.DyeColor;
@@ -57,24 +56,24 @@ public class SupperTableBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         if (!dish.isEmpty()) {
-            tag.put("Dish", dish.save(registries));
+            tag.put("Dish", dish.save(new CompoundTag()));
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        dish = tag.contains("Dish") ? ItemStack.parseOptional(registries, tag.getCompound("Dish")) : ItemStack.EMPTY;
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        dish = ItemStack.of(tag.getCompound("Dish"));
         napkin = tag.contains("Napkin") ? DyeColor.byId(tag.getInt("Napkin")) : null;
     }
 
     /** The game ignores an update without anything in it, so an empty plate has to be spelled out. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = saveWithoutMetadata();
         if (dish.isEmpty()) {
             tag.put("Dish", new CompoundTag());
         }

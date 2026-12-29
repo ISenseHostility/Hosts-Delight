@@ -1,7 +1,7 @@
 package hostsdelight.client;
 
-import hostsdelight.guest.Guestbook;
 import hostsdelight.guest.GuestType;
+import hostsdelight.guest.Guestbook;
 import hostsdelight.guest.KnownGuest;
 import hostsdelight.network.OpenGuestbookPayload;
 import java.util.ArrayList;
@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -107,8 +108,8 @@ public class GuestbookScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        turnTo(scrollY < 0 ? page + 1 : page - 1);
+    public boolean mouseScrolled(double mouseX, double mouseY, double scroll) {
+        turnTo(scroll < 0 ? page + 1 : page - 1);
         return true;
     }
 
@@ -118,13 +119,14 @@ public class GuestbookScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderTransparentBackground(graphics);
+    public void renderBackground(GuiGraphics graphics) {
+        super.renderBackground(graphics);
         graphics.blit(BookViewScreen.BOOK_LOCATION, (width - BOOK_SIZE) / 2, TOP, 0, 0, BOOK_SIZE, BOOK_SIZE);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - BOOK_SIZE) / 2;
         Component number = Component.translatable("book.pageIndicator", page + 1, pages.size());
@@ -148,7 +150,7 @@ public class GuestbookScreen extends Screen {
         for (KnownGuest guest : guests) {
             int textLeft = x;
             if (guest.isRegular()) {
-                drawNapkin(graphics, guest.regular().get().napkin().getTextureDiffuseColor(), x, y);
+                drawNapkin(graphics, guest.regular().get().napkin(), x, y);
                 textLeft += 13;
             }
             Component detail = guest.isRegular()
@@ -163,9 +165,11 @@ public class GuestbookScreen extends Screen {
         }
     }
 
-    private static void drawNapkin(GuiGraphics graphics, int color, int x, int y) {
+    private static void drawNapkin(GuiGraphics graphics, DyeColor napkin, int x, int y) {
+        float[] rgb = napkin.getTextureDiffuseColors();
+        int color = FastColor.ARGB32.color(255, Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255));
         graphics.fill(x, y + 2, x + 10, y + 16, FastColor.ARGB32.multiply(color, 0xFF909090));
-        graphics.fill(x + 1, y + 3, x + 9, y + 15, FastColor.ARGB32.opaque(color));
+        graphics.fill(x + 1, y + 3, x + 9, y + 15, color);
         graphics.fill(x + 5, y + 3, x + 6, y + 15, FastColor.ARGB32.multiply(color, 0xFFC0C0C0));
     }
 

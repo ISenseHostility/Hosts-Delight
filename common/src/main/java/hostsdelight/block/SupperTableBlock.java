@@ -1,17 +1,14 @@
 package hostsdelight.block;
 
-import com.mojang.serialization.MapCodec;
 import hostsdelight.registry.ModTags;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -35,7 +32,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A table that joins up with its neighbours. Each block of it holds one plate. */
 public class SupperTableBlock extends BaseEntityBlock {
-    public static final MapCodec<SupperTableBlock> CODEC = simpleCodec(SupperTableBlock::new);
     public static final BooleanProperty NORTH = PipeBlock.NORTH;
     public static final BooleanProperty EAST = PipeBlock.EAST;
     public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
@@ -69,12 +65,7 @@ public class SupperTableBlock extends BaseEntityBlock {
     }
 
     public static boolean isServable(ItemStack stack) {
-        return stack.has(DataComponents.FOOD) || stack.is(ModTags.SERVABLE);
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
+        return stack.isEdible() || stack.is(ModTags.SERVABLE);
     }
 
     @Override
@@ -93,24 +84,24 @@ public class SupperTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return direction.getAxis().isHorizontal()
                 ? state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(direction), neighbor.getBlock() instanceof SupperTableBlock)
                 : state;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes.get(state);
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -120,23 +111,32 @@ public class SupperTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table)) {
+            return InteractionResult.PASS;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand == InteractionHand.MAIN_HAND && stack.isEmpty()) {
+            return clear(table, level, pos, player);
+        }
         // No room for a plate under a candelabra or a bell.
         boolean covered = !level.getBlockState(pos.above()).isAir();
-        if (covered || !isServable(stack) || !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || !table.getDish().isEmpty()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (covered || !isServable(stack) || !table.getDish().isEmpty()) {
+            return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            table.setDish(stack.consumeAndReturn(1, player));
+            table.setDish(stack.copyWithCount(1));
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             level.playSound(null, pos, SoundEvents.DECORATED_POT_PLACE, SoundSource.BLOCKS, 0.6F, 1.4F);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || table.getDish().isEmpty()) {
+    private static InteractionResult clear(SupperTableBlockEntity table, Level level, BlockPos pos, Player player) {
+        if (table.getDish().isEmpty()) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
@@ -148,7 +148,7 @@ public class SupperTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), table.getDish());
         }

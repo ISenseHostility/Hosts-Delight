@@ -1,35 +1,27 @@
 package hostsdelight.gametest;
 
-import static hostsdelight.gametest.DinnerTests.*;
-
-import hostsdelight.HostsDelight;
-import hostsdelight.Platform;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.GuestType;
 import hostsdelight.guest.RingResult;
 import hostsdelight.guest.Souvenirs;
 import hostsdelight.guest.WardenFeast;
+import hostsdelight.item.DishNotes;
 import hostsdelight.registry.ModBlocks;
-import hostsdelight.registry.ModComponents;
 import hostsdelight.registry.ModItems;
 import hostsdelight.registry.ModTags;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.commands.FillBiomeCommand;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -42,20 +34,25 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import static hostsdelight.gametest.DinnerTests.*;
+import static hostsdelight.gametest.TestTools.assertValueEqual;
+import static hostsdelight.gametest.TestTools.entities;
+import static hostsdelight.gametest.TestTools.findOneEntity;
+import static hostsdelight.gametest.TestTools.grid;
+import static hostsdelight.gametest.TestTools.serverPlayer;
 
 /** The spider, enderman, witch, phantom and Warden, and the gifts only they bring. */
 public class SpecialGuestTests {
@@ -78,7 +75,7 @@ public class SpecialGuestTests {
             helper.assertTrue(items.stream().anyMatch(type::likes), type + " should like something");
             helper.assertTrue(items.stream().anyMatch(type::hates), type + " should hate something");
             helper.assertTrue(items.stream().noneMatch(stack -> type.likes(stack) && type.hates(stack)), type + " cannot like and hate the same dish");
-            helper.assertTrue(items.stream().filter(type::likes).allMatch(stack -> stack.has(DataComponents.FOOD) || stack.is(ModTags.SERVABLE)),
+            helper.assertTrue(items.stream().filter(type::likes).allMatch(stack -> stack.isEdible() || stack.is(ModTags.SERVABLE)),
                     type + " likes something that cannot be put on a plate");
         }
         helper.assertTrue(items.stream().filter(stack -> stack.is(ModTags.WARDEN_FEAST)).count() >= WardenFeast.DISHES, "enough meals for a Warden");
@@ -107,8 +104,8 @@ public class SpecialGuestTests {
         ItemStack wrapped = craft(helper, wrap, stew, stew, stew);
         helper.assertTrue(wrapped.is(Items.MUSHROOM_STEW) && wrapped.getCount() == 3 && wrapped.getMaxStackSize() == 64, "expected 3 stackable stews, found " + wrapped);
 
-        CraftingInput input = input(wrap, stew, stew, stew);
-        recipe(helper, input).orElseThrow().value().getRemainingItems(input).forEach(left ->
+        CraftingContainer input = grid(wrap, stew, stew, stew);
+        recipe(helper, input).orElseThrow().getRemainingItems(input).forEach(left ->
                 helper.assertTrue(left.isEmpty(), "wrapping must not hand out bowls as well"));
 
         helper.assertTrue(craft(helper, wrap, stew, new ItemStack(Items.RABBIT_STEW)).isEmpty(), "two kinds of meal cannot share a wrap");
@@ -118,11 +115,11 @@ public class SpecialGuestTests {
         helper.assertTrue(craft(helper, wrap, new ItemStack(Items.BREAD)).isEmpty(), "bread already stacks");
 
         for (ItemStack meal : List.of(wrapped, craft(helper, wrap, new ItemStack(ModItems.SWAMP_GUMBO.get()), new ItemStack(ModItems.SWAMP_GUMBO.get())))) {
-            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            Player player = helper.makeMockSurvivalPlayer();
             int before = meal.getCount();
             ItemStack left = meal.finishUsingItem(helper.getLevel(), player);
-            helper.assertValueEqual(left.getCount(), before - 1, "meals left");
-            helper.assertValueEqual(player.getInventory().countItem(Items.BOWL), 1, "bowls handed back from " + left);
+            assertValueEqual(left.getCount(), before - 1, "meals left");
+            assertValueEqual(player.getInventory().countItem(Items.BOWL), 1, "bowls handed back from " + left);
         }
         helper.succeed();
     }
@@ -133,18 +130,18 @@ public class SpecialGuestTests {
     public static void endermanBringsSomethingFromABiomeTheHostHasNotSeen(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.CHORUS_COMPOTE.get()));
         ServerPlayer host = guestOfHonour(helper);
-        var advancement = host.server.getAdvancements().get(ResourceLocation.withDefaultNamespace("adventure/adventuring_time"));
-        advancement.value().criteria().keySet().stream().filter(biome -> !biome.equals("minecraft:mushroom_fields"))
+        var advancement = host.server.getAdvancements().getAdvancement(new ResourceLocation("adventure/adventuring_time"));
+        advancement.getCriteria().keySet().stream().filter(biome -> !biome.equals("minecraft:mushroom_fields"))
                 .forEach(biome -> host.getAdvancements().award(advancement, biome));
-        var all = Platform.INSTANCE.souvenirs(host.server);
-        helper.assertValueEqual(all.keySet().size(), advancement.value().criteria().size(), "biomes with souvenirs");
+        var all = Souvenirs.readAll(host.server);
+        assertValueEqual(all.keySet().size(), advancement.getCriteria().size(), "biomes with souvenirs");
         Set<ResourceKey<Biome>> unseen = Souvenirs.unseenBy(host, all.keySet());
-        helper.assertValueEqual(unseen, Set.of(Biomes.MUSHROOM_FIELDS), "unseen biomes");
+        assertValueEqual(unseen, Set.of(Biomes.MUSHROOM_FIELDS), "unseen biomes");
 
         EnderMan enderman = (EnderMan) guest(helper, EntityType.ENDERMAN, CORNER);
         ringSoon(helper, host);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(enderman).phase(), GuestState.Phase.SEATED, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(enderman).phase(), GuestState.Phase.SEATED, "phase"))
                 .thenExecute(() -> enderman.setTarget(host))
                 .thenIdle(3)
                 .thenExecute(() -> {
@@ -171,17 +168,18 @@ public class SpecialGuestTests {
         ringSoon(helper);
         helper.succeedWhen(() -> {
             ItemStack dish = table(helper, TABLE_2).getDish();
-            helper.assertTrue(dish.is(ModItems.LEFTOVER_HASH.get()) && dish.has(ModComponents.BEWITCHED.get()), "the other dish should be bewitched, found " + dish);
-            FoodProperties plain = new ItemStack(ModItems.LEFTOVER_HASH.get()).get(DataComponents.FOOD);
-            FoodProperties seasoned = dish.get(DataComponents.FOOD);
-            helper.assertTrue(seasoned.effects().size() == plain.effects().size() + 1 && seasoned.nutrition() == plain.nutrition(), "exactly one effect should be added");
+            MobEffectInstance effect = DishNotes.seasoning(dish);
+            helper.assertTrue(dish.is(ModItems.LEFTOVER_HASH.get()) && effect != null, "the other dish should be bewitched, found " + dish);
             helper.assertTrue(table(helper, TABLE).getDish().is(Items.BOWL), "the witch's bowl should be left on her plate");
 
-            MobEffectInstance effect = seasoned.effects().getLast().effect();
-            helper.assertTrue(effect.getEffect().is(ModTags.WITCH_SEASONINGS), "unexpected effect " + effect);
-            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            helper.assertTrue(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect.getEffect()).is(ModTags.WITCH_SEASONINGS), "unexpected effect " + effect);
+            Player player = helper.makeMockSurvivalPlayer();
+            player.getFoodData().setFoodLevel(0);
             dish.copy().finishUsingItem(helper.getLevel(), player);
-            helper.assertTrue(effect.getEffect().value().isInstantenous() || player.hasEffect(effect.getEffect()), "eating it should give " + effect);
+            helper.assertTrue(effect.getEffect().isInstantenous() || player.hasEffect(effect.getEffect()), "eating it should give " + effect);
+            FoodProperties plain = dish.getItem().getFoodProperties();
+            assertValueEqual(player.getFoodData().getFoodLevel(), plain.getNutrition(), "food from a bewitched dish");
+            helper.assertTrue(plain.getEffects().stream().allMatch(possible -> player.hasEffect(possible.getFirst().getEffect())), "eating it should also do what the dish always does");
         });
     }
 
@@ -192,13 +190,13 @@ public class SpecialGuestTests {
         ringSoon(helper);
         helper.succeedWhen(() -> {
             ItemStack gift = table(helper, TABLE).getDish();
-            helper.assertTrue(gift.is(Items.POTION) && gift.get(DataComponents.POTION_CONTENTS).customEffects().size() == 1, "expected a potion, found " + gift);
+            helper.assertTrue(gift.is(Items.POTION) && PotionUtils.getCustomEffects(gift).size() == 1, "expected a potion, found " + gift);
         });
     }
 
     // ---- Phantom ----
 
-    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200, skyAccess = true)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void phantomFliesInAndTakesInsomniaAway(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         ServerPlayer host = guestOfHonour(helper);
@@ -206,7 +204,7 @@ public class SpecialGuestTests {
         Mob phantom = phantom(helper);
         ringSoon(helper, host);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(phantom).phase(), GuestState.Phase.SEATED, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(phantom).phase(), GuestState.Phase.SEATED, "phase"))
                 .thenExecute(() -> helper.assertTrue(phantom.isPassenger(), "the phantom should be on its chair"))
                 .thenWaitUntil(() -> helper.assertTrue(table(helper, TABLE).getDish().is(Items.GLASS_BOTTLE), "the tea should be finished"))
                 .thenExecute(() -> helper.assertTrue(host.getStats().getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)) < 100, "the host should be as good as rested"))
@@ -218,7 +216,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 300, skyAccess = true)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 300)
     public static void phantomsStayAwayFromCoveredTables(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         helper.setBlock(CHAIR.above(5), Blocks.STONE);
@@ -240,22 +238,22 @@ public class SpecialGuestTests {
                 .thenIdle(5)
                 .thenExecute(() -> {
                     ItemStack fifth = table(helper, feastTable(4)).takeDish();
-                    helper.assertValueEqual(ring(helper, host), RingResult.NEEDS_FEAST, "four dishes");
-                    table(helper, feastTable(4)).setDish(new ItemStack(FEAST.getFirst()));
-                    helper.assertValueEqual(ring(helper, host), RingResult.NEEDS_FEAST, "the same dish twice");
+                    assertValueEqual(ring(helper, host), RingResult.NEEDS_FEAST, "four dishes");
+                    table(helper, feastTable(4)).setDish(new ItemStack(FEAST.get(0)));
+                    assertValueEqual(ring(helper, host), RingResult.NEEDS_FEAST, "the same dish twice");
                     table(helper, feastTable(4)).setDish(fifth);
-                    helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "five dishes");
+                    assertValueEqual(ring(helper, host), RingResult.STARTED, "five dishes");
                 })
                 .thenWaitUntil(() -> helper.assertEntityPresent(EntityType.WARDEN))
                 .thenExecute(() -> {
-                    Warden warden = helper.findOneEntity(EntityType.WARDEN);
+                    Warden warden = findOneEntity(helper, EntityType.WARDEN);
                     helper.assertTrue(warden.hasPose(Pose.EMERGING), "the Warden should climb out of the ground");
                     helper.assertFalse(warden.getBlockStateOn().is(ModBlocks.SUPPER_TABLE.get()), "but not through the table");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(candelabra(helper).getDinner() == null, "the feast should end"))
                 .thenExecute(() -> {
                     helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, true);
-                    List<ItemStack> left = new java.util.ArrayList<>(helper.getEntities(EntityType.ITEM).stream().map(item -> item.getItem()).toList());
+                    List<ItemStack> left = new java.util.ArrayList<>(entities(helper, EntityType.ITEM).stream().map(item -> item.getItem()).toList());
                     for (int i = 0; i < FEAST.size(); i++) {
                         ItemStack onPlate = table(helper, feastTable(i)).getDish();
                         helper.assertFalse(onPlate.is(ModTags.WARDEN_FEAST), "the Warden should eat everything, but left " + onPlate);
@@ -263,10 +261,10 @@ public class SpecialGuestTests {
                     }
                     helper.assertTrue(left.stream().anyMatch(stack -> stack.is(Items.ECHO_SHARD)), "expected echo shards among " + left);
                     helper.assertTrue(left.stream().anyMatch(stack -> stack.is(Items.SCULK_CATALYST)), "expected a sculk catalyst among " + left);
-                    helper.assertValueEqual(left.stream().filter(stack -> stack.is(Items.BOWL)).mapToInt(ItemStack::getCount).sum(), 5, "bowls left");
+                    assertValueEqual(left.stream().filter(stack -> stack.is(Items.BOWL)).mapToInt(ItemStack::getCount).sum(), 5, "bowls left");
 
                     serveFeast(helper);
-                    helper.assertValueEqual(ring(helper, host), RingResult.WARDEN_FULL, "a second feast in one night");
+                    assertValueEqual(ring(helper, host), RingResult.WARDEN_FULL, "a second feast in one night");
                 })
                 .thenWaitUntil(() -> helper.assertEntityNotPresent(EntityType.WARDEN))
                 .thenExecute(() -> leave(host))
@@ -299,35 +297,35 @@ public class SpecialGuestTests {
     @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 1200)
     public static void wardenForgivesTwoNoisesButNotThree(GameTestHelper helper) {
         layFeast(helper);
-        Player host = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player host = helper.makeMockSurvivalPlayer();
         host.moveTo(helper.absoluteVec(new Vec3(10.5, 2, 13.5)));
         BlockPos noise = helper.absolutePos(new BlockPos(10, 2, 14));
         ServerLevel level = helper.getLevel();
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(helper.findOneEntity(EntityType.WARDEN) instanceof Warden warden && GuestState.of(warden).phase() == GuestState.Phase.SEATED, "the Warden should start eating"))
+                .thenWaitUntil(() -> helper.assertTrue(GuestState.of(findOneEntity(helper, EntityType.WARDEN)).phase() == GuestState.Phase.SEATED, "the Warden should start eating"))
                 .thenExecute(() -> {
                     host.setShiftKeyDown(true);
                     level.gameEvent(host, GameEvent.STEP, noise);
                     level.gameEvent(null, GameEvent.BLOCK_PLACE, noise);
                     level.gameEvent(GameEvent.BLOCK_PLACE, noise, GameEvent.Context.of(host, Blocks.WHITE_WOOL.defaultBlockState()));
-                    helper.assertValueEqual(noises(helper), 0, "noises after sneaking, a noise nobody made, and wool");
+                    assertValueEqual(noises(helper), 0, "noises after sneaking, a noise nobody made, and wool");
                     level.gameEvent(host, GameEvent.BLOCK_PLACE, noise);
                     level.gameEvent(host, GameEvent.BLOCK_PLACE, noise);
-                    helper.assertValueEqual(noises(helper), 1, "noises made at the same moment");
+                    assertValueEqual(noises(helper), 1, "noises made at the same moment");
                 })
                 .thenIdle(45)
                 .thenExecute(() -> {
                     level.gameEvent(host, GameEvent.CONTAINER_OPEN, noise);
-                    helper.assertValueEqual(noises(helper), 2, "noises");
-                    Warden warden = helper.findOneEntity(EntityType.WARDEN);
+                    assertValueEqual(noises(helper), 2, "noises");
+                    Warden warden = findOneEntity(helper, EntityType.WARDEN);
                     helper.assertTrue(warden.getTarget() == null, "the Warden should still be holding back");
                     helper.assertFalse(warden.canTargetEntity(host), "and not even consider the host");
                 })
                 .thenIdle(45)
                 .thenExecute(() -> {
                     level.gameEvent(host, GameEvent.EAT, noise);
-                    Warden warden = helper.findOneEntity(EntityType.WARDEN);
+                    Warden warden = findOneEntity(helper, EntityType.WARDEN);
                     helper.assertTrue(candelabra(helper).getDinner() == null, "the feast should be over");
                     helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, false);
                     helper.assertTrue(warden.getTarget() == host, "the Warden should be after the host");
@@ -340,25 +338,25 @@ public class SpecialGuestTests {
     @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 1600)
     public static void wardenFeastSurvivesAReloadWithoutASecondWarden(GameTestHelper helper) {
         layFeast(helper);
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(ring(helper), RingResult.STARTED, "bell"));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(helper.findOneEntity(EntityType.WARDEN) instanceof Warden warden && GuestState.of(warden).phase() == GuestState.Phase.SEATED, "the Warden should start eating"))
+                .thenWaitUntil(() -> helper.assertTrue(GuestState.of(findOneEntity(helper, EntityType.WARDEN)).phase() == GuestState.Phase.SEATED, "the Warden should start eating"))
                 .thenExecute(() -> {
                     ServerLevel level = helper.getLevel();
                     BlockPos pos = helper.absolutePos(CANDLES);
-                    CompoundTag savedCandles = candelabra(helper).saveWithFullMetadata(level.registryAccess());
-                    Warden warden = helper.findOneEntity(EntityType.WARDEN);
+                    CompoundTag savedCandles = candelabra(helper).saveWithFullMetadata();
+                    Warden warden = findOneEntity(helper, EntityType.WARDEN);
                     CompoundTag savedWarden = new CompoundTag();
                     helper.assertTrue(warden.save(savedWarden), "the Warden should be saved");
                     warden.discard();
                     level.removeBlockEntity(pos);
-                    level.setBlockEntity(BlockEntity.loadStatic(pos, level.getBlockState(pos), savedCandles, level.registryAccess()));
+                    level.setBlockEntity(BlockEntity.loadStatic(pos, level.getBlockState(pos), savedCandles));
                     level.addFreshEntity(EntityType.loadEntityRecursive(savedWarden, level, entity -> entity));
                 })
                 .thenIdle(45)
                 .thenExecute(() -> {
                     helper.assertTrue(candelabra(helper).getDinner() instanceof WardenFeast, "the feast should resume");
-                    helper.assertValueEqual(helper.getEntities(EntityType.WARDEN).size(), 1, "Wardens after the reload");
+                    assertValueEqual(entities(helper, EntityType.WARDEN).size(), 1, "Wardens after the reload");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(candelabra(helper).getDinner() == null, "the feast should end"))
                 .thenWaitUntil(() -> helper.assertEntityNotPresent(EntityType.WARDEN))
@@ -369,12 +367,12 @@ public class SpecialGuestTests {
     @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 600)
     public static void wildWardensRespectTheTruce(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
-        Player host = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player host = helper.makeMockSurvivalPlayer();
         host.moveTo(helper.absoluteVec(new Vec3(8.5, 2, 9.5)));
         Warden warden = helper.spawn(EntityType.WARDEN, new BlockPos(18, 2, 18));
         helper.runAfterDelay(5, () -> {
             helper.assertTrue(warden.canTargetEntity(host), "without a dinner the host is fair game");
-            helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell");
+            assertValueEqual(ring(helper, host), RingResult.STARTED, "bell");
             helper.assertFalse(warden.canTargetEntity(host), "in the candlelight the host is safe");
             host.moveTo(helper.absoluteVec(new Vec3(10.5, 2, 20.5)));
             helper.assertTrue(warden.canTargetEntity(host), "outside the candlelight the host is fair game again");
@@ -389,7 +387,7 @@ public class SpecialGuestTests {
         BlockPos pos = new BlockPos(8, 22, 12);
         Mob phantom = guest(helper, EntityType.PHANTOM, pos);
         // Gives it a place to circle around. Without one it heads for the middle of the world.
-        phantom.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(pos)), MobSpawnType.EVENT, null);
+        phantom.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(pos)), MobSpawnType.EVENT, null, null);
         return phantom;
     }
 
@@ -409,8 +407,10 @@ public class SpecialGuestTests {
             helper.setBlock(feastTable(i), ModBlocks.SUPPER_TABLE.get());
         }
         serveFeast(helper);
-        Holder<Biome> deepDark = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.DEEP_DARK);
-        FillBiomeCommand.fill(helper.getLevel(), helper.absolutePos(new BlockPos(5, 0, 2)), helper.absolutePos(new BlockPos(15, 8, 12)), deepDark);
+        BlockPos from = helper.absolutePos(new BlockPos(5, 0, 2)), to = helper.absolutePos(new BlockPos(15, 8, 12));
+        MinecraftServer server = helper.getLevel().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), String.format("fillbiome %d %d %d %d %d %d minecraft:deep_dark",
+                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
         helper.assertTrue(helper.getLevel().getBiome(helper.absolutePos(CANDLES)).is(Biomes.DEEP_DARK), "the test should take place in the Deep Dark");
     }
 
@@ -421,7 +421,7 @@ public class SpecialGuestTests {
     /** A player the server knows about, for the gifts that depend on the host's statistics and advancements. */
     @SuppressWarnings("removal")
     private static ServerPlayer guestOfHonour(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = serverPlayer(helper);
         player.moveTo(helper.absoluteVec(new Vec3(8.5, 2, 8.5)));
         return player;
     }
@@ -430,18 +430,12 @@ public class SpecialGuestTests {
         player.server.getPlayerList().remove(player);
     }
 
-    private static CraftingInput input(ItemStack... stacks) {
-        ItemStack[] grid = Arrays.copyOf(stacks, 9);
-        Arrays.setAll(grid, i -> grid[i] == null ? ItemStack.EMPTY : grid[i]);
-        return CraftingInput.of(3, 3, Arrays.asList(grid));
-    }
-
-    private static Optional<RecipeHolder<CraftingRecipe>> recipe(GameTestHelper helper, CraftingInput input) {
+    private static Optional<CraftingRecipe> recipe(GameTestHelper helper, CraftingContainer input) {
         return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
     }
 
     private static ItemStack craft(GameTestHelper helper, ItemStack... stacks) {
-        CraftingInput input = input(stacks);
-        return recipe(helper, input).map(recipe -> recipe.value().assemble(input, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+        CraftingContainer input = grid(stacks);
+        return recipe(helper, input).map(recipe -> recipe.assemble(input, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
     }
 }

@@ -1,9 +1,9 @@
 package hostsdelight.block;
 
-import com.mojang.serialization.MapCodec;
 import hostsdelight.entity.SeatEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -21,7 +21,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A chair. {@link #FACING} is the way the sitter looks, so the table they eat from is the block on that side. */
 public class DiningChairBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<DiningChairBlock> CODEC = simpleCodec(DiningChairBlock::new);
     public static final double SEAT_HEIGHT = 0.5;
 
     private static final VoxelShape BASE = Block.box(2, 0, 2, 14, 8, 14);
@@ -33,11 +32,6 @@ public class DiningChairBlock extends HorizontalDirectionalBlock {
     public DiningChairBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -58,7 +52,7 @@ public class DiningChairBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(FACING)) {
             case SOUTH -> FACING_SOUTH;
             case WEST -> FACING_WEST;
@@ -68,13 +62,13 @@ public class DiningChairBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.isShiftKeyDown() || player.isPassenger()) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand == InteractionHand.OFF_HAND || player.isShiftKeyDown() || player.isPassenger()) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide) {

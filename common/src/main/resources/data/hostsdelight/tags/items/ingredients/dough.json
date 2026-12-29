@@ -1,0 +1,13 @@
+{
+  "values": [
+    "farmersdelight:wheat_dough",
+    {
+      "id": "#forge:dough",
+      "required": false
+    },
+    {
+      "id": "#c:foods/doughs",
+      "required": false
+    }
+  ]
+}

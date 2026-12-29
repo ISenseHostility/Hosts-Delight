@@ -1,0 +1,63 @@
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+legacyForge {
+    enable {
+        if (project.hasProperty('neoforge'))
+            neoForgeVersion = "${minecraft_version}-${neoforge_version}"
+        else
+            forgeVersion = "${minecraft_version}-${forge_version}"
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run/client')
+        }
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+dependencies {
+    modImplementation "maven.modrinth:farmers-delight:${farmersdelight_forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('jar') {
+    manifest.attributes 'MixinConfigs': "${mod_id}.mixins.json"
+}
+
+// Forge gives the test server the same world as any other server, and keeps it. This starts over in the flat world the game itself tests in.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def world = project.file('run/gametest/world')
+    def properties = project.file('run/gametest/server.properties')
+    doFirst {
+        world.deleteDir()
+        properties.parentFile.mkdirs()
+        properties.text = '''\
+            level-type=minecraft:flat
+            generator-settings={"biome": "minecraft:plains", "layers": [{"block": "minecraft:bedrock", "height": 1}, {"block": "minecraft:dirt", "height": 2}, {"block": "minecraft:grass_block", "height": 1}]}
+            generate-structures=false
+        '''.stripIndent()
+    }
+}

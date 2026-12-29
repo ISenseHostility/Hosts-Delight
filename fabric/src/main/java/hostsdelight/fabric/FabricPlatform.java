@@ -1,17 +1,15 @@
 package hostsdelight.fabric;
 
-import com.mojang.serialization.Codec;
 import hostsdelight.HostsDelight;
 import hostsdelight.Platform;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -26,24 +24,8 @@ public class FabricPlatform implements Platform {
     }
 
     @Override
-    public <T> Attachment<T> attachment(String name, Codec<T> codec, T fallback, boolean keptOnDeath) {
-        AttachmentType<T> type = AttachmentRegistry.create(HostsDelight.id(name), builder -> {
-            builder.persistent(codec);
-            if (keptOnDeath) {
-                builder.copyOnDeath();
-            }
-        });
-        return new Attachment<>() {
-            @Override
-            public T get(Entity entity) {
-                return entity.getAttachedOrElse(type, fallback);
-            }
-
-            @Override
-            public void set(Entity entity, T value) {
-                entity.setAttached(type, value.equals(fallback) ? null : value);
-            }
-        };
+    public FoodProperties.Builder withEffect(FoodProperties.Builder food, Supplier<MobEffectInstance> effect) {
+        return food.effect(effect.get(), 1.0F);
     }
 
     @Override

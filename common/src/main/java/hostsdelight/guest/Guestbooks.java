@@ -2,18 +2,16 @@ package hostsdelight.guest;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DynamicOps;
 import hostsdelight.HostsConfig;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.Util;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -36,19 +34,18 @@ public final class Guestbooks extends SavedData {
     private final Map<UUID, Guestbook> books = new HashMap<>();
 
     public static Guestbooks of(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(Guestbooks::new, Guestbooks::load, null), FILE);
+        return server.overworld().getDataStorage().computeIfAbsent(Guestbooks::load, Guestbooks::new, FILE);
     }
 
-    public static Guestbooks load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static Guestbooks load(CompoundTag tag) {
         Guestbooks loaded = new Guestbooks();
-        DynamicOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        CODEC.parse(ops, tag.getCompound("books")).resultOrPartial(problem -> LOGGER.error("Could not read all guestbooks: {}", problem)).ifPresent(loaded.books::putAll);
+        CODEC.parse(NbtOps.INSTANCE, tag.getCompound("books")).resultOrPartial(problem -> LOGGER.error("Could not read all guestbooks: {}", problem)).ifPresent(loaded.books::putAll);
         return loaded;
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.put("books", CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), books).getOrThrow());
+    public CompoundTag save(CompoundTag tag) {
+        tag.put("books", Util.getOrThrow(CODEC.encodeStart(NbtOps.INSTANCE, books), IllegalStateException::new));
         return tag;
     }
 

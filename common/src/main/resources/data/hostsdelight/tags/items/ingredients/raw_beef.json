@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:beef",
+    "farmersdelight:minced_beef",
+    {
+      "id": "#forge:raw_beef",
+      "required": false
+    },
+    {
+      "id": "#c:foods/raw_meats/raw_beef",
+      "required": false
+    }
+  ]
+}

@@ -1,10 +1,5 @@
 package hostsdelight.gametest;
 
-import static hostsdelight.gametest.DinnerTests.ARENA;
-import static hostsdelight.gametest.DinnerTests.floor;
-import static hostsdelight.gametest.DinnerTests.guest;
-import static hostsdelight.gametest.DinnerTests.night;
-
 import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
 import hostsdelight.block.CandelabraBlock;
@@ -31,12 +26,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import static hostsdelight.gametest.DinnerTests.ARENA;
+import static hostsdelight.gametest.DinnerTests.floor;
+import static hostsdelight.gametest.DinnerTests.guest;
+import static hostsdelight.gametest.DinnerTests.night;
+import static hostsdelight.gametest.TestTools.assertValueEqual;
+import static hostsdelight.gametest.TestTools.grid;
 
 /** Tables and chairs do the same job in every wood. */
 public class WoodTests {
@@ -69,8 +69,8 @@ public class WoodTests {
 
     @GameTest(template = ARENA, batch = WOODS)
     public static void oakKeepsTheNameItHadBeforeOtherWoods(GameTestHelper helper) {
-        helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.SUPPER_TABLES.get(Wood.OAK).get()), HostsDelight.id("supper_table"), "oak table");
-        helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.DINING_CHAIRS.get(Wood.OAK).get()), HostsDelight.id("dining_chair"), "oak chair");
+        assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.SUPPER_TABLES.get(Wood.OAK).get()), HostsDelight.id("supper_table"), "oak table");
+        assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.DINING_CHAIRS.get(Wood.OAK).get()), HostsDelight.id("dining_chair"), "oak chair");
         helper.succeed();
     }
 
@@ -85,7 +85,7 @@ public class WoodTests {
             helper.setBlock(table, ModBlocks.SUPPER_TABLES.get(woods[i]).get());
             helper.setBlock(i < 6 ? table.south() : table.north(), ModBlocks.DINING_CHAIRS.get(woods[i]).get().defaultBlockState()
                     .setValue(DiningChairBlock.FACING, i < 6 ? Direction.NORTH : Direction.SOUTH));
-            helper.<SupperTableBlockEntity>getBlockEntity(table).setDish(new ItemStack(ModItems.LEFTOVER_HASH.get()));
+            ((SupperTableBlockEntity) helper.getBlockEntity(table)).setDish(new ItemStack(ModItems.LEFTOVER_HASH.get()));
         }
         for (int i = 0; i < woods.length; i++) {
             helper.assertBlockProperty(place(i), SupperTableBlock.WEST, i != 0 && i != 6);
@@ -95,8 +95,8 @@ public class WoodTests {
         helper.setBlock(new BlockPos(13, 2, 10), ModBlocks.DINNER_BELL.get());
         List<Mob> guests = Stream.iterate(0, i -> i + 1).limit(woods.length).map(i -> guest(helper, EntityType.ZOMBIE, new BlockPos(5 + i, 2, i < 6 ? 17 : 3))).toList();
         HostsConfig.MAX_GUESTS.set(woods.length);
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(Dinners.ring(helper.getLevel(), helper.absolutePos(new BlockPos(13, 2, 10)),
-                helper.makeMockPlayer(GameType.SURVIVAL)), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(Dinners.ring(helper.getLevel(), helper.absolutePos(new BlockPos(13, 2, 10)),
+                helper.makeMockSurvivalPlayer()), RingResult.STARTED, "bell"));
         boolean[] ate = new boolean[woods.length];
         helper.onEachTick(() -> {
             for (int i = 0; i < ate.length; i++) {
@@ -115,12 +115,12 @@ public class WoodTests {
     }
 
     private static ItemStack part(Wood wood, String part) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(wood.name().toLowerCase(Locale.ROOT) + "_" + part)));
+        return new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(wood.name().toLowerCase(Locale.ROOT) + "_" + part)));
     }
 
-    private static ItemStack craft(GameTestHelper helper, ItemStack... grid) {
-        CraftingInput input = CraftingInput.of(3, 3, List.of(grid));
+    private static ItemStack craft(GameTestHelper helper, ItemStack... stacks) {
+        CraftingContainer input = grid(stacks);
         ServerLevel level = helper.getLevel();
-        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(recipe -> recipe.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(recipe -> recipe.assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
     }
 }

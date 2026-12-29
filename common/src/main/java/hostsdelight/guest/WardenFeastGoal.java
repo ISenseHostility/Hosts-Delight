@@ -12,8 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.monster.warden.AngerLevel;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * charge {@code WardenMixin} keeps that brain quiet. It is too big for a chair and eats standing up.
  */
 public class WardenFeastGoal extends Goal {
-    private static final ResourceKey<LootTable> GIFT = ResourceKey.create(Registries.LOOT_TABLE, HostsDelight.id("gifts/warden"));
+    private static final ResourceLocation GIFT = HostsDelight.id("gifts/warden");
     private static final double REACH = 3.0;
     /** It leans further over when someone is standing in its way, and does not let go of a plate when nudged. */
     private static final double LONG_REACH = 4.5;

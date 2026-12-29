@@ -5,9 +5,10 @@ import static hostsdelight.gametest.DinnerTests.chairFacing;
 import static hostsdelight.gametest.DinnerTests.floor;
 import static hostsdelight.gametest.DinnerTests.night;
 import static hostsdelight.gametest.DinnerTests.table;
+import static hostsdelight.gametest.TestTools.assertValueEqual;
+import static hostsdelight.gametest.TestTools.entities;
 
 import hostsdelight.HostsConfig;
-import hostsdelight.HostsDelight;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.guest.Dinners;
@@ -20,7 +21,6 @@ import hostsdelight.guest.RingResult;
 import hostsdelight.network.OpenGuestbookPayload;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
-import io.netty.buffer.Unpooled;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -33,7 +33,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +45,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -93,34 +91,34 @@ public class RegularTests {
         UUID id = first.getUUID();
         ringSoon(helper, host);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(arrows(helper), 8, "arrows after the first visit"))
+                .thenWaitUntil(() -> assertValueEqual(arrows(helper), 8, "arrows after the first visit"))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(book(helper, host).get(id).visits(), 1, "visits");
+                    assertValueEqual(book(helper, host).get(id).visits(), 1, "visits");
                     helper.assertFalse(first.hasCustomName(), "one visit does not make a regular");
                     first.discard(); // Burnt up at dawn, say.
                     nextNight(helper, host);
                 })
-                .thenWaitUntil(() -> helper.assertValueEqual(arrows(helper), 8, "arrows after the second visit"))
+                .thenWaitUntil(() -> assertValueEqual(arrows(helper), 8, "arrows after the second visit"))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(book(helper, host).get(id).visits(), 2, "visits");
+                    assertValueEqual(book(helper, host).get(id).visits(), 2, "visits");
                     level.getEntity(id).discard();
                     nextNight(helper, host);
                 })
-                .thenWaitUntil(() -> helper.assertValueEqual(arrows(helper), 16, "arrows from a brand new regular"))
+                .thenWaitUntil(() -> assertValueEqual(arrows(helper), 16, "arrows from a brand new regular"))
                 .thenExecute(() -> {
                     KnownGuest known = book(helper, host).get(id);
                     helper.assertTrue(known.isRegular(), "three visits make a regular");
-                    helper.assertValueEqual(level.getEntity(id).getCustomName().getString(), known.regular().get().name(), "name");
-                    helper.assertValueEqual(book(helper, host).page("skeleton").visits(), 3, "visits on the skeleton page");
+                    assertValueEqual(level.getEntity(id).getCustomName().getString(), known.regular().get().name(), "name");
+                    assertValueEqual(book(helper, host).page("skeleton").visits(), 3, "visits on the skeleton page");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(level.getEntity(id) == null, "a regular should go home after dinner"))
                 .thenExecute(() -> nextNight(helper, host))
                 .thenWaitUntil(() -> helper.assertTrue(level.getEntity(id) != null, "the regular should come when the bell rings"))
                 .thenIdle(25)
-                .thenExecute(() -> helper.assertValueEqual(table(helper, TABLE).getNapkin(), book(helper, host).get(id).regular().get().napkin(), "napkin beside the plate"))
-                .thenWaitUntil(() -> helper.assertValueEqual(arrows(helper), 16, "arrows from a regular"))
+                .thenExecute(() -> assertValueEqual(table(helper, TABLE).getNapkin(), book(helper, host).get(id).regular().get().napkin(), "napkin beside the plate"))
+                .thenWaitUntil(() -> assertValueEqual(arrows(helper), 16, "arrows from a regular"))
                 .thenWaitUntil(() -> helper.assertTrue(table(helper, TABLE).getNapkin() == null, "the napkin should be cleared away"))
-                .thenExecute(() -> helper.assertValueEqual(book(helper, host).get(id).visits(), 4, "visits"))
+                .thenExecute(() -> assertValueEqual(book(helper, host).get(id).visits(), 4, "visits"))
                 .thenSucceed();
     }
 
@@ -151,7 +149,7 @@ public class RegularTests {
         });
     }
 
-    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500, skyAccess = true)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
     public static void phantomsComeBackFromTheSky(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         Player host = host(helper);
@@ -178,7 +176,7 @@ public class RegularTests {
         remember(helper, host, zombie, Items.RABBIT_STEW, 3);
         UUID id = zombie.getUUID();
         zombie.discard();
-        helper.runAfterDelay(40, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(40, () -> assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
         helper.onEachTick(() -> helper.assertTrue(helper.getLevel().getEntity(id) == null, "guests must not appear where monsters could not spawn"));
         helper.runAfterDelay(500, helper::succeed);
     }
@@ -190,8 +188,8 @@ public class RegularTests {
         Mob zombie = wild(helper, EntityType.ZOMBIE, new BlockPos(20, 2, 33));
         remember(helper, host, zombie, Items.RABBIT_STEW, 1);
         ringSoon(helper, host);
-        helper.onEachTick(() -> helper.assertTrue(helper.getEntities(EntityType.ZOMBIE).size() <= 1, "there should only ever be one"));
-        helper.succeedWhen(() -> helper.assertValueEqual(book(helper, host).get(zombie.getUUID()).visits(), 2, "visits"));
+        helper.onEachTick(() -> helper.assertTrue(entities(helper, EntityType.ZOMBIE).size() <= 1, "there should only ever be one"));
+        helper.succeedWhen(() -> assertValueEqual(book(helper, host).get(zombie.getUUID()).visits(), 2, "visits"));
     }
 
     @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
@@ -225,18 +223,18 @@ public class RegularTests {
         remember(helper, host, pet, Items.RABBIT_STEW, 2);
         ringSoon(helper, host);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(pet).phase(), GuestState.Phase.LEAVING, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(pet).phase(), GuestState.Phase.LEAVING, "phase"))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(book(helper, host).get(pet.getUUID()).regular().orElseThrow().name(), "Gerald", "name of the regular");
+                    assertValueEqual(book(helper, host).get(pet.getUUID()).regular().orElseThrow().name(), "Gerald", "name of the regular");
                     helper.assertTrue(book(helper, host).get(pet.getUUID()).settled(), "it lives here");
                 })
-                .thenWaitUntil(() -> helper.assertValueEqual(GuestState.of(pet).phase(), GuestState.Phase.IDLE, "phase"))
+                .thenWaitUntil(() -> assertValueEqual(GuestState.of(pet).phase(), GuestState.Phase.IDLE, "phase"))
                 .thenExecute(() -> {
                     helper.assertTrue(pet.isAlive() && !pet.isRemoved(), "someone's pet must not vanish after dinner");
                     // Renamed with another tag: the book follows.
                     pet.setCustomName(Component.literal("Geraldine"));
                     remember(helper, host, pet, Items.RABBIT_STEW, 3);
-                    helper.assertValueEqual(book(helper, host).get(pet.getUUID()).regular().orElseThrow().name(), "Geraldine", "new name");
+                    assertValueEqual(book(helper, host).get(pet.getUUID()).regular().orElseThrow().name(), "Geraldine", "new name");
                     pet.hurt(helper.getLevel().damageSources().onFire(), 1000.0F);
                     helper.assertFalse(book(helper, host).get(pet.getUUID()).settled(), "after an accident it has to be called back");
                 })
@@ -263,7 +261,7 @@ public class RegularTests {
                     stranger.hurt(helper.getLevel().damageSources().playerAttack(host), 1.0F);
                     helper.assertTrue(candelabra(helper).getDinner() == null, "the truce should be over");
                     helper.assertTrue(stranger.getTarget() == host, "the stranger should attack");
-                    helper.assertValueEqual(GuestState.of(regular).phase(), GuestState.Phase.LEAVING, "phase of the regular");
+                    assertValueEqual(GuestState.of(regular).phase(), GuestState.Phase.LEAVING, "phase of the regular");
                     regular.setTarget(host);
                     helper.assertTrue(regular.getTarget() == null, "a regular never attacks its host");
                     stranger.discard();
@@ -310,7 +308,7 @@ public class RegularTests {
         helper.succeed();
     }
 
-    @GameTest(template = GROUNDS, batch = DAWN, timeoutTicks = 1500, skyAccess = true)
+    @GameTest(template = GROUNDS, batch = DAWN, timeoutTicks = 1500)
     public static void regularsAreGoneBeforeTheSunHurtsThem(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -336,10 +334,10 @@ public class RegularTests {
         for (int meal = 0; meal < 5; meal++) {
             book.addMeal(spider, meal == 0 ? honey : bun, 7, 3);
         }
-        helper.assertValueEqual(book.get(spider.getUUID()).visits(), 1, "visits after five meals in a night");
-        helper.assertValueEqual(book.page("spider").visits(), 1, "visits on the spider page");
-        helper.assertValueEqual(book.page("spider").enjoyed(), List.of(honey, bun), "dishes on the spider page");
-        helper.assertValueEqual(book.get(spider.getUUID()).favouriteDish().orElseThrow(), bun, "favourite dish");
+        assertValueEqual(book.get(spider.getUUID()).visits(), 1, "visits after five meals in a night");
+        assertValueEqual(book.page("spider").visits(), 1, "visits on the spider page");
+        assertValueEqual(book.page("spider").enjoyed(), List.of(honey, bun), "dishes on the spider page");
+        assertValueEqual(book.get(spider.getUUID()).favouriteDish().orElseThrow(), bun, "favourite dish");
         book.addMeal(spider, bun, 8, 3);
         helper.assertFalse(book.get(spider.getUUID()).isRegular(), "two nights are not enough");
         helper.assertTrue(book.addMeal(spider, bun, 9, 3).isRegular(), "three nights are");
@@ -357,14 +355,14 @@ public class RegularTests {
             }
             names.add(book.get(regular.getUUID()).regular().orElseThrow().name());
         }
-        helper.assertValueEqual(names.size(), 20, "different names");
-        helper.assertValueEqual((int) book.guests().stream().map(guest -> guest.regular().get().napkin()).distinct().count(), 16, "napkin colours in use");
+        assertValueEqual(names.size(), 20, "different names");
+        assertValueEqual((int) book.guests().stream().map(guest -> guest.regular().get().napkin()).distinct().count(), 16, "napkin colours in use");
         Mob oldest = EntityType.ZOMBIE.create(helper.getLevel());
         book.addMeal(oldest, BuiltInRegistries.ITEM.getKey(ModItems.LEFTOVER_HASH.get()), 10, 3);
         for (int i = 0; i < 24; i++) {
             book.addMeal(EntityType.ZOMBIE.create(helper.getLevel()), BuiltInRegistries.ITEM.getKey(ModItems.LEFTOVER_HASH.get()), 11 + i, 3);
         }
-        helper.assertValueEqual(book.guests().size(), 44, "guests remembered");
+        assertValueEqual(book.guests().size(), 44, "guests remembered");
         helper.assertTrue(book.get(oldest.getUUID()) == null, "the stranger not seen for longest should be forgotten");
         helper.succeed();
     }
@@ -376,22 +374,19 @@ public class RegularTests {
         Mob witch = wild(helper, EntityType.WITCH, new BlockPos(5, 2, 5));
         remember(helper, host, witch, ModItems.SWAMP_GUMBO.get(), 3);
         // A dish from a mod that has been removed since.
-        Guestbooks.of(helper.getLevel().getServer()).write(host.getUUID(), book -> book.addMeal(witch, ResourceLocation.parse("gone:stew"), -50, 3));
+        Guestbooks.of(helper.getLevel().getServer()).write(host.getUUID(), book -> book.addMeal(witch, new ResourceLocation("gone:stew"), -50, 3));
         Guestbook book = book(helper, host);
 
-        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        CompoundTag saved = (CompoundTag) Guestbook.CODEC.encodeStart(ops, book).getOrThrow();
-        same(helper, book, Guestbook.CODEC.parse(ops, saved).getOrThrow(), "saving");
+        CompoundTag saved = (CompoundTag) Guestbook.CODEC.encodeStart(NbtOps.INSTANCE, book).result().orElseThrow();
+        same(helper, book, Guestbook.CODEC.parse(NbtOps.INSTANCE, saved).result().orElseThrow(), "saving");
 
         Guestbooks all = Guestbooks.of(helper.getLevel().getServer());
-        Guestbooks loaded = Guestbooks.load(all.save(new CompoundTag(), helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        Guestbooks loaded = Guestbooks.load(all.save(new CompoundTag()));
         same(helper, book, loaded.read(host.getUUID()), "saving the world");
 
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
-        OpenGuestbookPayload.STREAM_CODEC.encode(buffer, new OpenGuestbookPayload(book, 3));
-        OpenGuestbookPayload received = OpenGuestbookPayload.STREAM_CODEC.decode(buffer);
+        OpenGuestbookPayload received = OpenGuestbookPayload.read(new OpenGuestbookPayload(book, 3).write());
         same(helper, book, received.book(), "sending");
-        helper.assertValueEqual(received.visitsToBecomeRegular(), 3, "visits needed");
+        assertValueEqual(received.visitsToBecomeRegular(), 3, "visits needed");
         helper.succeed();
     }
 
@@ -404,7 +399,7 @@ public class RegularTests {
         Mob enderman = wild(helper, EntityType.ENDERMAN, new BlockPos(20, 2, 30));
         ringSoon(helper, host);
         helper.succeedWhen(() -> {
-            helper.assertValueEqual(book(helper, host).page("enderman").insults(), List.of(BuiltInRegistries.ITEM.getKey(Items.PUMPKIN_PIE)), "insults");
+            assertValueEqual(book(helper, host).page("enderman").insults(), List.of(BuiltInRegistries.ITEM.getKey(Items.PUMPKIN_PIE)), "insults");
             helper.assertTrue(book(helper, host).get(enderman.getUUID()) == null, "someone who did not eat is no guest");
         });
     }
@@ -412,9 +407,9 @@ public class RegularTests {
     // ---- Helpers ----
 
     private static void same(GameTestHelper helper, Guestbook expected, Guestbook actual, String after) {
-        helper.assertValueEqual(List.copyOf(actual.guests()), List.copyOf(expected.guests()), "guests after " + after);
-        helper.assertValueEqual(actual.page("witch"), expected.page("witch"), "witch page after " + after);
-        helper.assertValueEqual(actual.page("witch").enjoyed().size(), 2, "dishes after " + after);
+        assertValueEqual(List.copyOf(actual.guests()), List.copyOf(expected.guests()), "guests after " + after);
+        assertValueEqual(actual.page("witch"), expected.page("witch"), "witch page after " + after);
+        assertValueEqual(actual.page("witch").enjoyed().size(), 2, "dishes after " + after);
     }
 
     private static void layTable(GameTestHelper helper, ItemStack dish) {
@@ -435,7 +430,7 @@ public class RegularTests {
     }
 
     private static Player host(GameTestHelper helper) {
-        Player host = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player host = helper.makeMockSurvivalPlayer();
         host.moveTo(helper.absoluteVec(new Vec3(21.5, 2, 21.5)));
         return host;
     }
@@ -447,7 +442,7 @@ public class RegularTests {
             for (int night = -visits; night < 0; night++) {
                 book.addMeal(mob, BuiltInRegistries.ITEM.getKey(dish), night - 1, HostsConfig.VISITS_TO_BECOME_REGULAR.get());
             }
-            helper.assertValueEqual(book.get(mob.getUUID()).visits(), before + visits, "visits of " + GuestType.of(mob));
+            assertValueEqual(book.get(mob.getUUID()).visits(), before + visits, "visits of " + GuestType.of(mob));
         });
     }
 
@@ -465,7 +460,7 @@ public class RegularTests {
     }
 
     private static CandelabraBlockEntity candelabra(GameTestHelper helper) {
-        return helper.getBlockEntity(CANDLES);
+        return (CandelabraBlockEntity) helper.getBlockEntity(CANDLES);
     }
 
     private static RingResult ring(GameTestHelper helper, Player host) {
@@ -473,7 +468,7 @@ public class RegularTests {
     }
 
     private static void ringSoon(GameTestHelper helper, Player host) {
-        helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        helper.runAfterDelay(5, () -> assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
     }
 
     private static void nextNight(GameTestHelper helper, Player host) {
@@ -483,6 +478,6 @@ public class RegularTests {
         candelabra(helper).setBurnt(0);
         helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 24000L);
         table(helper, TABLE).setDish(new ItemStack(ModItems.MOONMILK_CHOWDER.get()));
-        helper.assertValueEqual(ring(helper, host), RingResult.STARTED, "bell on the next night");
+        assertValueEqual(ring(helper, host), RingResult.STARTED, "bell on the next night");
     }
 }

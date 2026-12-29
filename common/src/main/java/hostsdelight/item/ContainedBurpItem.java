@@ -15,8 +15,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** A creeper's thanks: blows a tidy 3x3x3 hole in the wall, drops every block, and hurts no one. */
 public class ContainedBurpItem extends Item {
@@ -45,9 +47,11 @@ public class ContainedBurpItem extends Item {
         Vec3 middle = Vec3.atCenterOf(center);
         level.sendParticles(ParticleTypes.EXPLOSION, middle.x, middle.y, middle.z, 6, 0.8, 0.8, 0.8, 0.0);
         level.playSound(null, center, SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 2.0F, 0.5F);
-        level.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
+        level.playSound(null, center, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.4F);
         player.getCooldowns().addCooldown(this, 10);
-        context.getItemInHand().consume(1, player);
+        if (!player.getAbilities().instabuild) {
+            context.getItemInHand().shrink(1);
+        }
         return InteractionResult.CONSUME;
     }
 
@@ -60,7 +64,7 @@ public class ContainedBurpItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.hostsdelight.contained_burp.tooltip").withStyle(ChatFormatting.GRAY));
     }
 }

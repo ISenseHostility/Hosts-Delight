@@ -1,0 +1,25 @@
+{
+  "type": "farmersdelight:cutting",
+  "ingredients": [
+    {
+      "item": "hostsdelight:wild_duskbells"
+    }
+  ],
+  "result": [
+    {
+      "item": "hostsdelight:duskbell_seeds",
+      "count": 2
+    },
+    {
+      "item": "minecraft:purple_dye",
+      "count": 2
+    },
+    {
+      "item": "minecraft:yellow_dye",
+      "chance": 0.1
+    }
+  ],
+  "tool": {
+    "tag": "c:tools/knives"
+  }
+}

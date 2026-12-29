@@ -1,6 +1,5 @@
 package hostsdelight.block;
 
-import com.mojang.serialization.MapCodec;
 import hostsdelight.Platform;
 import hostsdelight.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -10,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +30,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A crop for those who stay up: it grows under the night sky, and its flowers can only be picked while they are open. */
 public class DuskbellBlock extends CropBlock {
-    public static final MapCodec<DuskbellBlock> CODEC = simpleCodec(DuskbellBlock::new);
     public static final IntegerProperty AGE = BlockStateProperties.AGE_5;
     /** Only ever true for a plant in bloom. */
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -48,11 +47,6 @@ public class DuskbellBlock extends CropBlock {
     public DuskbellBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(AGE, 0).setValue(OPEN, false));
-    }
-
-    @Override
-    public MapCodec<? extends CropBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -81,20 +75,20 @@ public class DuskbellBlock extends CropBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[getAge(state)];
     }
 
     // ---- Growing ----
 
     @Override
-    protected boolean isRandomlyTicking(BlockState state) {
+    public boolean isRandomlyTicking(BlockState state) {
         return true;
     }
 
     /** Twice as fast under a full moon as without one. */
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (isMaxAge(state)) {
             lookUpSoon(level, pos); // In case something placed the plant without telling it.
             return;
@@ -108,7 +102,7 @@ public class DuskbellBlock extends CropBlock {
     // ---- Opening and closing ----
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (isMaxAge(state)) {
             lookUpSoon(level, pos);
@@ -122,7 +116,7 @@ public class DuskbellBlock extends CropBlock {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!isMaxAge(state)) {
             return;
         }
@@ -146,8 +140,8 @@ public class DuskbellBlock extends CropBlock {
     // ---- Picking ----
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!isMaxAge(state)) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand == InteractionHand.OFF_HAND || !isMaxAge(state)) {
             return InteractionResult.PASS;
         }
         if (!state.getValue(OPEN)) {

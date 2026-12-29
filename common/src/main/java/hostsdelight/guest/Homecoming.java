@@ -42,7 +42,7 @@ final class Homecoming {
             if (spot == null) {
                 continue;
             }
-            mob.moveTo(Vec3.atBottomCenterOf(spot), level.random.nextFloat() * 360.0F, 0.0F);
+            mob.moveTo(spot, level.random.nextFloat() * 360.0F, 0.0F);
             mob.setOnGround(true); // Mobs only look for a way when they stand on something.
             paths++;
             if (AttendDinnerGoal.canReach(mob, chair)) {
@@ -66,7 +66,7 @@ final class Homecoming {
             BlockPos ground = pos.below();
             if (level.getBlockState(ground).isValidSpawn(level, ground, type) && level.getFluidState(pos).isEmpty()
                     && level.getBrightness(LightLayer.BLOCK, pos) <= level.dimensionType().monsterSpawnBlockLightLimit()
-                    && level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))
+                    && level.noCollision(type.getAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))
                     && !level.hasNearbyAlivePlayer(pos.getX(), pos.getY(), pos.getZ(), KEEP_FROM_PLAYERS)) {
                 spots.add(pos);
             }

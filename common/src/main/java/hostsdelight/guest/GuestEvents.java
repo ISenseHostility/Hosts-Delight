@@ -1,6 +1,5 @@
 package hostsdelight.guest;
 
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.GameEventTags;
@@ -51,7 +50,7 @@ public final class GuestEvents {
     }
 
     /** Whatever a Warden would hear counts against you at its table: sneaking and wool stay as useful as ever. */
-    public static void listenForNoise(ServerLevel level, Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {
+    public static void listenForNoise(ServerLevel level, GameEvent event, Vec3 pos, GameEvent.Context context) {
         if (!Dinners.isWardenAtTable(level) || !event.is(GameEventTags.WARDEN_CAN_LISTEN)) {
             return;
         }

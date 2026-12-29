@@ -26,7 +26,7 @@ public enum GuestType {
     ZOMBIE("Mortimer Gladys Barnaby Edith Rupert Agnes Cuthbert Mildred Norbert Prudence Ambrose Winifred",
             EntityType.ZOMBIE, EntityType.HUSK),
     SKELETON("Ossian Tibia Humphrey Clavicle Marrow Femke Rattles Calder Sternum Ulna Yorick Patella",
-            EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED),
+            EntityType.SKELETON, EntityType.STRAY),
     CREEPER("Fizz Fuse Sizzle Basil Ember Hiss Moss Crackle Pip Sprig Boomer Fern",
             EntityType.CREEPER),
     SPIDER("Dewdrop Lacey Octavia Weaver Skitter Bobbin Thimble Silky Webster Charity Knit Tangle",

@@ -7,6 +7,7 @@ import static hostsdelight.gametest.DinnerTests.guest;
 import static hostsdelight.gametest.DinnerTests.night;
 import static hostsdelight.gametest.DinnerTests.ringSoon;
 import static hostsdelight.gametest.DinnerTests.table;
+import static hostsdelight.gametest.TestTools.assertValueEqual;
 
 import hostsdelight.HostsDelight;
 import hostsdelight.block.CandelabraBlock;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +33,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
@@ -64,16 +63,16 @@ public class DuskbellTests {
 
     // ---- Growing ----
 
-    @GameTest(template = ARENA, batch = GROWTH, skyAccess = true)
+    @GameTest(template = ARENA, batch = GROWTH)
     public static void duskbellsGrowOnlyAtNightUnderTheSky(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         plant(helper, 0);
         // Time only changes for as long as this method runs, so the growth is never left to chance.
-        at(helper, NOON, () -> helper.assertValueEqual(grownBy(helper, 400), 0, "stages grown at noon"));
+        at(helper, NOON, () -> assertValueEqual(grownBy(helper, 400), 0, "stages grown at noon"));
         helper.setBlock(PLANT.above(3), Blocks.STONE);
         helper.runAfterDelay(20, () -> at(helper, MIDNIGHT, () -> {
             helper.assertFalse(level.canSeeSky(helper.absolutePos(PLANT)), "the plant should be covered");
-            helper.assertValueEqual(grownBy(helper, 400), 0, "stages grown under a roof");
+            assertValueEqual(grownBy(helper, 400), 0, "stages grown under a roof");
             helper.setBlock(PLANT.above(3), Blocks.AIR);
         }));
         helper.runAfterDelay(40, () -> {
@@ -87,19 +86,19 @@ public class DuskbellTests {
         });
     }
 
-    @GameTest(template = ARENA, batch = DAY_AND_NIGHT, timeoutTicks = 600, skyAccess = true)
+    @GameTest(template = ARENA, batch = DAY_AND_NIGHT, timeoutTicks = 600)
     public static void duskbellsOpenAfterDarkAndCloseByDay(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         plant(helper, 5);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, true))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(level.getBlockState(helper.absolutePos(PLANT)).getLightEmission(), 7, "light of an open flower");
+                    assertValueEqual(level.getBlockState(helper.absolutePos(PLANT)).getLightEmission(), 7, "light of an open flower");
                     level.setDayTime(24000 + NOON);
                 })
                 .thenWaitUntil(() -> helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, false))
                 .thenExecute(() -> {
-                    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+                    Player player = helper.makeMockSurvivalPlayer();
                     helper.useBlock(PLANT, player);
                     helper.assertBlockProperty(PLANT, DuskbellBlock.AGE, 5);
                     helper.assertItemEntityNotPresent(ModItems.DUSKBELL.get(), PLANT, 4.0);
@@ -109,13 +108,13 @@ public class DuskbellTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = ARENA, batch = DUSKBELLS, timeoutTicks = 300, skyAccess = true)
+    @GameTest(template = ARENA, batch = DUSKBELLS, timeoutTicks = 300)
     public static void pickingLeavesThePlantToGrowBack(GameTestHelper helper) {
         plant(helper, 5);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, true))
                 .thenExecute(() -> {
-                    helper.useBlock(PLANT, helper.makeMockPlayer(GameType.SURVIVAL));
+                    helper.useBlock(PLANT, helper.makeMockSurvivalPlayer());
                     helper.assertBlockProperty(PLANT, DuskbellBlock.AGE, 2);
                     helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, false);
                     helper.assertItemEntityPresent(ModItems.DUSKBELL.get(), PLANT, 3.0);
@@ -137,7 +136,7 @@ public class DuskbellTests {
             List<ItemStack> wild = drops(helper, ModBlocks.WILD_DUSKBELLS.get().defaultBlockState(), ItemStack.EMPTY);
             helper.assertTrue(count(wild, ModItems.DUSKBELL_SEEDS.get()) >= 1 && count(wild, ModItems.DUSKBELL.get()) == 1, "wild ones get you started, not with " + wild);
         }
-        helper.assertValueEqual(count(drops(helper, ModBlocks.WILD_DUSKBELLS.get().defaultBlockState(), new ItemStack(Items.SHEARS)), ModItems.WILD_DUSKBELLS.get()), 1, "wild duskbells cut with shears");
+        assertValueEqual(count(drops(helper, ModBlocks.WILD_DUSKBELLS.get().defaultBlockState(), new ItemStack(Items.SHEARS)), ModItems.WILD_DUSKBELLS.get()), 1, "wild duskbells cut with shears");
         helper.succeed();
     }
 
@@ -145,7 +144,7 @@ public class DuskbellTests {
     public static void seedsAreSownOnFarmland(GameTestHelper helper) {
         floor(helper);
         helper.setBlock(PLANT.below(), Blocks.FARMLAND);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = helper.makeMockSurvivalPlayer();
         for (BlockPos ground : List.of(PLANT.below(), PLANT.below().east())) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DUSKBELL_SEEDS.get()));
             helper.placeAt(player, player.getMainHandItem(), ground, Direction.UP);
@@ -180,7 +179,7 @@ public class DuskbellTests {
         var feature = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getHolderOrThrow(placed);
         for (ResourceKey<Biome> biome : List.of(Biomes.DARK_FOREST, Biomes.FOREST, Biomes.SWAMP, Biomes.TAIGA, Biomes.DESERT, Biomes.PLAINS)) {
             boolean grows = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(biome).getGenerationSettings().hasFeature(feature.value());
-            helper.assertValueEqual(grows, biome != Biomes.DESERT && biome != Biomes.PLAINS, "wild duskbells in " + biome.location());
+            assertValueEqual(grows, biome != Biomes.DESERT && biome != Biomes.PLAINS, "wild duskbells in " + biome.location());
         }
         for (int x = 0; x < 21; x++) {
             for (int z = 0; z < 21; z++) {
@@ -204,8 +203,8 @@ public class DuskbellTests {
 
     @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void everyDishHasSomeoneToServeItTo(GameTestHelper helper) {
-        List<Item> dishes = ModItems.ALL.stream().<Item>map(Supplier::get).filter(item -> new ItemStack(item).has(DataComponents.FOOD) && item != ModItems.DUSKBELL.get()).toList();
-        helper.assertValueEqual(dishes.size(), 12, "dishes");
+        List<Item> dishes = ModItems.ALL.stream().<Item>map(Supplier::get).filter(item -> new ItemStack(item).isEdible() && item != ModItems.DUSKBELL.get()).toList();
+        assertValueEqual(dishes.size(), 12, "dishes");
         for (Item dish : dishes) {
             helper.assertTrue(Arrays.stream(GuestType.values()).anyMatch(type -> type.likes(new ItemStack(dish))), "nobody likes " + dish);
         }

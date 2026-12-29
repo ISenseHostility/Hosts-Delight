@@ -1,0 +1,22 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    {
+      "tag": "hostsdelight:ingredients/rice"
+    },
+    {
+      "item": "hostsdelight:duskbell"
+    },
+    {
+      "tag": "hostsdelight:ingredients/onion"
+    },
+    {
+      "tag": "hostsdelight:ingredients/milk"
+    }
+  ],
+  "recipe_book_tab": "meals",
+  "result": {
+    "item": "hostsdelight:duskbell_risotto"
+  }
+}

@@ -8,7 +8,6 @@ import hostsdelight.guest.WardenFeast;
 import hostsdelight.registry.ModBlockEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -110,8 +109,8 @@ public class CandelabraBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Burnt", burnt);
         UUID host = dinner != null ? dinner.host() : resumeFor;
         if (host != null) {
@@ -120,8 +119,8 @@ public class CandelabraBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         burnt = tag.getInt("Burnt");
         resumeFor = tag.hasUUID("DinnerHost") ? tag.getUUID("DinnerHost") : null;
     }

@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -47,34 +46,34 @@ public final class ModItems {
             bowlFood(properties, food(10, 0.7F), ModEffects.NOURISHMENT, 3600));
 
     public static final Supplier<Item> MOONMILK_CHOWDER = register("moonmilk_chowder", properties ->
-            bowlFood(properties, food(9, 0.7F), MobEffects.NIGHT_VISION, 2400));
+            bowlFood(properties, food(9, 0.7F), () -> MobEffects.NIGHT_VISION, 2400));
 
     public static final Supplier<Item> BLAZING_CHILI = register("blazing_chili", properties ->
-            bowlFood(properties, food(12, 0.8F), MobEffects.FIRE_RESISTANCE, 1200));
+            bowlFood(properties, food(12, 0.8F), () -> MobEffects.FIRE_RESISTANCE, 1200));
 
     public static final Supplier<Item> GUNPOWDER_FIZZ = register("gunpowder_fizz", properties ->
-            drink(properties, MobEffects.DIG_SPEED, 900));
+            drink(properties, () -> MobEffects.DIG_SPEED, 900));
 
     public static final Supplier<Item> STICKY_BUN = register("sticky_bun", properties ->
-            sweet(properties, food(6, 0.5F), MobEffects.MOVEMENT_SPEED, 900));
+            sweet(properties, food(6, 0.5F), () -> MobEffects.MOVEMENT_SPEED, 900));
 
     public static final Supplier<Item> CHORUS_COMPOTE = register("chorus_compote", properties ->
-            bowlFood(properties, food(7, 0.6F), MobEffects.JUMP, 1200));
+            bowlFood(properties, food(7, 0.6F), () -> MobEffects.JUMP, 1200));
 
     public static final Supplier<Item> SWAMP_GUMBO = register("swamp_gumbo", properties ->
-            bowlFood(properties, food(9, 0.7F), MobEffects.WATER_BREATHING, 1800));
+            bowlFood(properties, food(9, 0.7F), () -> MobEffects.WATER_BREATHING, 1800));
 
     public static final Supplier<Item> LULLABY_TEA = register("lullaby_tea", properties ->
-            drink(properties, MobEffects.SLOW_FALLING, 1200));
+            drink(properties, () -> MobEffects.SLOW_FALLING, 1200));
 
     public static final Supplier<Item> DUSKBELL_RISOTTO = register("duskbell_risotto", properties ->
-            bowlFood(properties, food(11, 0.7F), MobEffects.REGENERATION, 200));
+            bowlFood(properties, food(11, 0.7F), () -> MobEffects.REGENERATION, 200));
 
     public static final Supplier<Item> CANDIED_DUSKBELLS = register("candied_duskbells", properties ->
-            sweet(properties, food(4, 0.4F).alwaysEdible(), MobEffects.ABSORPTION, 1200));
+            sweet(properties, food(4, 0.4F).alwaysEat(), () -> MobEffects.ABSORPTION, 1200));
 
     public static final Supplier<Item> MULLED_DUSKBELL = register("mulled_duskbell", properties ->
-            drink(properties, MobEffects.INVISIBILITY, 600));
+            drink(properties, () -> MobEffects.INVISIBILITY, 600));
 
     /** The one dish that every kind of guest comes for. */
     public static final Supplier<Item> MIDNIGHT_PLATTER = register("midnight_platter", properties ->
@@ -86,24 +85,23 @@ public final class ModItems {
     public static final Supplier<SilkWrapItem> SILK_WRAP = register("silk_wrap", SilkWrapItem::new);
 
     private static FoodProperties.Builder food(int nutrition, float saturation) {
-        return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
+        return new FoodProperties.Builder().nutrition(nutrition).saturationMod(saturation);
     }
 
-    @SuppressWarnings("deprecation") // NeoForge prefers a supplier, which only it has.
-    private static Item.Properties withEffect(Item.Properties properties, FoodProperties.Builder food, Holder<MobEffect> effect, int ticks) {
-        return properties.food(food.effect(new MobEffectInstance(effect, ticks), 1.0F).build());
+    private static Item.Properties withEffect(Item.Properties properties, FoodProperties.Builder food, Supplier<MobEffect> effect, int ticks) {
+        return properties.food(Platform.INSTANCE.withEffect(food, () -> new MobEffectInstance(effect.get(), ticks)).build());
     }
 
-    private static Item bowlFood(Item.Properties properties, FoodProperties.Builder food, Holder<MobEffect> effect, int ticks) {
+    private static Item bowlFood(Item.Properties properties, FoodProperties.Builder food, Supplier<MobEffect> effect, int ticks) {
         return new ConsumableItem(withEffect(properties.craftRemainder(Items.BOWL).stacksTo(16), food, effect, ticks), true);
     }
 
-    private static Item sweet(Item.Properties properties, FoodProperties.Builder food, Holder<MobEffect> effect, int ticks) {
+    private static Item sweet(Item.Properties properties, FoodProperties.Builder food, Supplier<MobEffect> effect, int ticks) {
         return new ConsumableItem(withEffect(properties, food, effect, ticks), true);
     }
 
-    private static Item drink(Item.Properties properties, Holder<MobEffect> effect, int ticks) {
-        return new DrinkableItem(withEffect(properties.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16), food(3, 0.3F).alwaysEdible(), effect, ticks), true);
+    private static Item drink(Item.Properties properties, Supplier<MobEffect> effect, int ticks) {
+        return new DrinkableItem(withEffect(properties.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16), food(3, 0.3F).alwaysEat(), effect, ticks), true);
     }
 
     private static Supplier<BlockItem> register(String name, Supplier<? extends Block> block) {

@@ -6,8 +6,8 @@ pluginManagement {
     }
 }
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 rootProject.name = 'hosts-delight'
 // common/ isn't a project: each loader compiles those sources itself, against its own version of the game
-include 'neoforge', 'fabric'
+include 'forge', 'fabric'
