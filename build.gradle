@@ -17,8 +17,14 @@ repositories {
 }
 
 sourceSets {
+    main {
+        java.srcDirs = ['common/src/main/java']
+        resources.srcDirs = ['common/src/main/resources', 'neoforge/src/main/resources']
+    }
     // In-game tests. Loaded by the gameTestServer run, never packed into the jar.
     gametest {
+        java.srcDirs = ['common/src/gametest/java']
+        resources.srcDirs = ['common/src/gametest/resources']
         compileClasspath += main.output
         runtimeClasspath += main.output
     }
