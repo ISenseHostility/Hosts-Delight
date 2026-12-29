@@ -182,7 +182,7 @@ Pick the file for your Minecraft version and loader and put it in your `mods` fo
 | Minecraft | Loader | Also needs |
 | --- | --- | --- |
 | 26.1 to 26.4.1 | [Fabric](https://fabricmc.net/use/) | [Farmer's Delight Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
-| 26.1.2, 26.2, 26.3, 26.4.1 | [NeoForge](https://neoforged.net/) | [Farmer's Delight: NeoForge](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-modern-neoforge) |
+| 26.1.2, 26.2, 26.3, 26.4.1 | [NeoForge](https://neoforged.net/) | [Farmer's Delight: NeoForge](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-modern-neoforge) (unofficial) |
 | 1.21.1 | [NeoForge](https://neoforged.net/) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
 | 1.21.1 | [Fabric](https://fabricmc.net/use/) | [Farmer's Delight Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 | 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
@@ -197,14 +197,14 @@ Every version below is a long-term support (**LTS**) version: they all get new f
 
 | Minecraft | Branch | Fabric | Forge | NeoForge | Support |
 | --- | --- | :---: | :---: | :---: | --- |
-| 26.4.x | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ | **LTS**, latest |
+| 26.4.x | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ 26.4.1 | **LTS**, latest |
 | 26.3 | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ | **LTS** |
 | 26.2 | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ | **LTS** |
-| 26.1.x | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ | **LTS** |
+| 26.1.x | [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) | ✅ |  | ✅ 26.1.2 | **LTS** |
 | 1.21.1 | [`main`](https://github.com/ISenseHostility/Hosts-Delight/tree/main) | ✅ |  | ✅ | **LTS** |
 | 1.20.1 | [`1.20.1`](https://github.com/ISenseHostility/Hosts-Delight/tree/1.20.1) | ✅ | ✅ | ✅ | **LTS** |
 
-The gaps are versions that Farmer's Delight isn't out for: after 1.20.1 there is no Farmer's Delight for Forge. On 26.x there is no official Farmer's Delight for NeoForge yet either, so that file is made for [KN_Yeon's unofficial port](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-modern-neoforge).
+The gaps are versions that Farmer's Delight isn't out for: after 1.20.1 there is no Farmer's Delight for Forge. On 26.x there is no official Farmer's Delight for NeoForge yet either, so those files are made for [an unofficial port](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-modern-neoforge). It runs on Minecraft 26.1.2, 26.2, 26.3 and 26.4.1 only.
 
 <a name="configuration"></a>
 <img src="branding/headers/configuration.gif" alt="Configuration" width="100%">
