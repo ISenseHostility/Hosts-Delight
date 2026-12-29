@@ -23,6 +23,6 @@
     "java": ">=17",
     "fabricloader": ">=0.18.2",
     "fabric-api": ">=0.92.8",
-    "farmersdelight": "*"
+    "farmersdelight": ">=${minecraft_version}-2.5.0"
   }
 }
