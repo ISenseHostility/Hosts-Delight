@@ -1,80 +1,119 @@
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.152'
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+    // Newer versions need Java 25 to run Gradle
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.21' apply false
+    id 'net.darkhax.curseforgegradle' version '1.1.26' apply false
 }
 
-version = "${minecraft_version}-${mod_version}"
-group = 'hostsdelight'
-base { archivesName = 'HostsDelight' }
+// Everything the loaders have in common
+subprojects {
+    apply plugin: 'java-library'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+    version = mod_version
+    group = mod_group
 
-repositories {
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
+    base {
+        archivesName = "hosts-delight-${project.name}-${minecraft_version}"
     }
-}
 
-sourceSets {
-    main {
-        java.srcDirs = ['common/src/main/java']
-        resources.srcDirs = ['common/src/main/resources', 'neoforge/src/main/resources']
-    }
-    // In-game tests. Loaded by the gameTestServer run, never packed into the jar.
-    gametest {
-        java.srcDirs = ['common/src/gametest/java']
-        resources.srcDirs = ['common/src/gametest/resources']
-        compileClasspath += main.output
-        runtimeClasspath += main.output
-    }
-}
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-configurations {
-    gametestImplementation.extendsFrom implementation
-}
+    def common = rootProject.file('common/src')
 
-neoForge {
-    version = project.neo_version
-    addModdingDependenciesTo(sourceSets.gametest)
-
-    runs {
-        client {
-            client()
+    sourceSets {
+        main {
+            java.srcDir "$common/main/java"
+            resources.srcDir "$common/main/resources"
         }
-        server {
-            server()
-            programArgument '--nogui'
-        }
-        gameTestServer {
-            type = 'gameTestServer'
-            sourceSet = sourceSets.gametest
-        }
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            logLevel = org.slf4j.event.Level.INFO
+        // In-game tests. Kept apart from the main sources so they never end up in the released jars.
+        gametest {
+            java.srcDir "$common/gametest/java"
+            resources.srcDir "$common/gametest/resources"
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
         }
     }
 
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.gametest
+    // Farmer's Delight
+    repositories {
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.named('jar') {
+        from(rootProject.file('LICENSE')) {
+            rename { "${it}_hostsdelight" }
+        }
+    }
+
+    // Fills in the ${...} placeholders from gradle.properties
+    tasks.named('processResources') {
+        def props = [
+            minecraft_version: minecraft_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_description  : mod_description,
+            mod_version      : mod_version,
+            mod_license      : mod_license,
+            mod_author       : mod_author,
+            mod_homepage     : mod_homepage,
+            mod_issues       : mod_issues
+        ]
+        inputs.properties props
+        filesMatching(['META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+            expand props
+        }
+    }
+
+    // A game that crashes before the first test can still exit without an error
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def log = project.file('run/gametest/logs/latest.log')
+        doFirst {
+            log.delete()
+        }
+        doLast {
+            if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))
+                throw new GradleException("The GameTests did not run to the end, see $log")
+        }
+    }
+
+    // Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
+    afterEvaluate {
+        def neoforge = project.name == 'neoforge'
+
+        tasks.register('curseforge', TaskPublishCurseForge) {
+            group = 'publishing'
+            description = "Publishes the ${neoforge ? 'NeoForge' : 'Fabric'} build to CurseForge."
+            dependsOn 'build'
+
+            apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
+            // Checks everything, and prints what would be sent, without uploading
+            debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+
+            def projectId = System.getenv('CURSEFORGE_PROJECT_ID') ?: findProperty('curseforge_project_id') ?: 0
+            def file = upload(projectId, tasks.named(neoforge ? 'jar' : 'remapJar').flatMap { it.archiveFile })
+            file.displayName = "${mod_name} ${mod_version} (${neoforge ? 'NeoForge' : 'Fabric'} ${minecraft_version})"
+            file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
+            file.changelogType = 'markdown'
+            file.changelog = rootProject.file('CHANGELOG.md')
+            file.addGameVersion(minecraft_version)
+            file.addJavaVersion('Java 21')
+            file.addEnvironment('Client', 'Server')
+            if (neoforge) {
+                file.addModLoader('NeoForge')
+                file.addRequirement('farmers-delight')
+            } else {
+                file.addModLoader('Fabric')
+                file.addRequirement('farmers-delight-refabricated', 'fabric-api')
+            }
         }
     }
 }
-
-dependencies {
-    implementation "maven.modrinth:farmers-delight:${farmersdelight_modrinth_id}"
-}
-
-def replaceProperties = [
-        minecraft_version: minecraft_version,
-        mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license
-]
-tasks.named('processResources', ProcessResources) {
-    inputs.properties replaceProperties
-    filesMatching('META-INF/neoforge.mods.toml') { expand replaceProperties }
-}
-
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

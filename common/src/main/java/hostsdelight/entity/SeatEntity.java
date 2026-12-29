@@ -62,12 +62,7 @@ public class SeatEntity extends Entity {
     /** Most mobs sit where the game puts them. Endermen would hover on their long legs, and spiders and phantoms would vanish behind the table. */
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        double lift = switch (passenger) {
-            case EnderMan enderman -> -1.3;
-            case Phantom phantom -> 0.6;
-            case Spider spider -> 0.35;
-            default -> 0.0;
-        };
+        double lift = passenger instanceof EnderMan ? -1.3 : passenger instanceof Phantom ? 0.6 : passenger instanceof Spider ? 0.35 : 0.0;
         return super.getPassengerAttachmentPoint(passenger, dimensions, scale).add(0.0, lift, 0.0);
     }
 

@@ -1,6 +1,7 @@
 package hostsdelight.guest;
 
 import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
 import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.registry.ModComponents;
 import hostsdelight.registry.ModItems;
@@ -61,7 +62,7 @@ public final class Gifts {
     private static List<ItemStack> choose(Dinner dinner, Mob guest, GuestType type, ItemStack dish, boolean willTendCrops, boolean regular) {
         return switch (type) {
             case ZOMBIE -> willTendCrops ? List.of() : roll(guest, ZOMBIE_WITHOUT_CROPS);
-            case SKELETON -> List.of(arrowsFlavouredWith(dish, guest));
+            case SKELETON -> List.of(arrowsFlavouredWith(dish));
             case CREEPER -> List.of(new ItemStack(ModItems.CONTAINED_BURP.get(), guest instanceof Creeper creeper && creeper.isPowered() ? 3 : 1));
             case SPIDER -> List.of(new ItemStack(ModItems.SILK_WRAP.get(), 2 + guest.getRandom().nextInt(3)));
             case ENDERMAN -> Souvenirs.fetch(dinner);
@@ -73,8 +74,8 @@ public final class Gifts {
         };
     }
 
-    public static ItemStack arrowsFlavouredWith(ItemStack dish, Mob guest) {
-        List<MobEffectInstance> effects = effectsOf(dish, guest);
+    public static ItemStack arrowsFlavouredWith(ItemStack dish) {
+        List<MobEffectInstance> effects = effectsOf(dish);
         if (effects.isEmpty()) {
             return new ItemStack(Items.ARROW, ARROWS);
         }
@@ -84,9 +85,9 @@ public final class Gifts {
         return arrows;
     }
 
-    private static List<MobEffectInstance> effectsOf(ItemStack dish, Mob guest) {
+    private static List<MobEffectInstance> effectsOf(ItemStack dish) {
         List<MobEffectInstance> effects = new ArrayList<>();
-        FoodProperties food = dish.getFoodProperties(guest);
+        FoodProperties food = dish.get(DataComponents.FOOD);
         if (food != null) {
             food.effects().forEach(possible -> effects.add(forArrow(possible.effect())));
         }
@@ -110,7 +111,7 @@ public final class Gifts {
         MobEffectInstance effect = new MobEffectInstance(seasoning, seasoning.value().isInstantenous() ? 1 : regular ? SEASONING_TICKS * 2 : SEASONING_TICKS);
 
         List<SupperTableBlockEntity> plates = new ArrayList<>(dinner.tables().stream()
-                .filter(table -> table.getDish().has(DataComponents.FOOD) && !table.getDish().has(ModComponents.BEWITCHED)).toList());
+                .filter(table -> table.getDish().has(DataComponents.FOOD) && !table.getDish().has(ModComponents.BEWITCHED.get())).toList());
         if (plates.stream().anyMatch(table -> !dinner.isSpokenFor(table))) {
             plates.removeIf(dinner::isSpokenFor); // Rather the host's supper than another guest's.
         }
@@ -133,9 +134,9 @@ public final class Gifts {
         ItemStack result = dish.copy();
         FoodProperties food = result.get(DataComponents.FOOD);
         List<FoodProperties.PossibleEffect> effects = new ArrayList<>(food.effects());
-        effects.add(new FoodProperties.PossibleEffect(() -> new MobEffectInstance(effect), 1.0F));
+        effects.addAll(new FoodProperties.Builder().effect(effect, 1.0F).build().effects());
         result.set(DataComponents.FOOD, new FoodProperties(food.nutrition(), food.saturation(), food.canAlwaysEat(), food.eatSeconds(), food.usingConvertsTo(), effects));
-        result.set(ModComponents.BEWITCHED, Unit.INSTANCE);
+        result.set(ModComponents.BEWITCHED.get(), Unit.INSTANCE);
         result.set(DataComponents.ITEM_NAME, Component.translatable("item.hostsdelight.bewitched_dish", dish.getHoverName()));
         List<Component> lore = new ArrayList<>(result.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
         lore.add(Component.translatable("item.hostsdelight.bewitched_dish.tooltip", effect.getEffect().value().getDisplayName())
@@ -163,11 +164,12 @@ public final class Gifts {
         return level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params);
     }
 
-    static ItemStack emptyContainer(ItemStack dish, Mob guest) {
-        if (dish.hasCraftingRemainingItem()) {
-            return dish.getCraftingRemainingItem();
+    static ItemStack emptyContainer(ItemStack dish) {
+        ItemStack container = Platform.INSTANCE.craftingRemainder(dish);
+        if (!container.isEmpty()) {
+            return container;
         }
-        FoodProperties food = dish.getFoodProperties(guest);
+        FoodProperties food = dish.get(DataComponents.FOOD);
         return food == null ? ItemStack.EMPTY : food.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
     }
 

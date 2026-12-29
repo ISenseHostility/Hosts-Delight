@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +24,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /** Every host's {@link Guestbook}, saved with the world. */
@@ -36,7 +36,7 @@ public final class Guestbooks extends SavedData {
     private final Map<UUID, Guestbook> books = new HashMap<>();
 
     public static Guestbooks of(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(Guestbooks::new, Guestbooks::load), FILE);
+        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(Guestbooks::new, Guestbooks::load, null), FILE);
     }
 
     public static Guestbooks load(CompoundTag tag, HolderLookup.Provider registries) {

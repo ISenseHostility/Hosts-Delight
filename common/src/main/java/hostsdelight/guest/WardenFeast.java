@@ -7,7 +7,6 @@ import hostsdelight.registry.ModAttachments;
 import hostsdelight.registry.ModTags;
 import java.util.Set;
 import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** A dinner in the Deep Dark. Only the Warden comes, it eats everything, and it does so in silence. */
 public class WardenFeast extends Dinner {
@@ -60,7 +60,7 @@ public class WardenFeast extends Dinner {
     }
 
     static boolean hasHostedTonight(Player host) {
-        return host.getExistingData(ModAttachments.LAST_WARDEN_FEAST).orElse(-1L) == Dinners.tonight(host.level());
+        return ModAttachments.LAST_WARDEN_FEAST.get(host) == Dinners.tonight(host.level());
     }
 
     static boolean isServed(SupperTableBlockEntity table) {
@@ -100,7 +100,7 @@ public class WardenFeast extends Dinner {
             warden.playSound(SoundEvents.WARDEN_NEARBY_CLOSEST, 5.0F, 1.0F);
             tell(Component.translatable("hostsdelight.warden.coming"));
             if (level().getPlayerByUUID(host()) instanceof Player player) {
-                player.setData(ModAttachments.LAST_WARDEN_FEAST, Dinners.tonight(level()));
+                ModAttachments.LAST_WARDEN_FEAST.set(player, Dinners.tonight(level()));
             }
         }, () -> {
             if (++spawnAttempts >= SPAWN_ATTEMPTS) {

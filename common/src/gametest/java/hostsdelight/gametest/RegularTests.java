@@ -1,5 +1,6 @@
 package hostsdelight.gametest;
 
+import static hostsdelight.gametest.DinnerTests.ARENA;
 import static hostsdelight.gametest.DinnerTests.chairFacing;
 import static hostsdelight.gametest.DinnerTests.floor;
 import static hostsdelight.gametest.DinnerTests.night;
@@ -48,13 +49,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Guests who come back night after night, and the book that remembers them. The table stands in the middle of a wide dark floor. */
-@GameTestHolder(HostsDelight.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class RegularTests {
+    private static final String GROUNDS = "hostsdelight:grounds";
     private static final String REGULARS = "regulars", THREE_NIGHTS = "three_nights", DAWN = "dawn";
     private static final BlockPos TABLE = new BlockPos(23, 2, 23);
     private static final BlockPos CHAIR = TABLE.south();
@@ -86,7 +84,7 @@ public class RegularTests {
 
     // ---- Coming back ----
 
-    @GameTest(template = "grounds", batch = THREE_NIGHTS, timeoutTicks = 8000)
+    @GameTest(template = GROUNDS, batch = THREE_NIGHTS, timeoutTicks = 8000)
     public static void theSameGuestComesBackAndBecomesARegular(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.MOONMILK_CHOWDER.get()));
         ServerLevel level = helper.getLevel();
@@ -126,7 +124,7 @@ public class RegularTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 3000)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 3000)
     public static void guestsComeBackLookingTheSame(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
@@ -153,7 +151,7 @@ public class RegularTests {
         });
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1500, skyAccess = true)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500, skyAccess = true)
     public static void phantomsComeBackFromTheSky(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         Player host = host(helper);
@@ -165,7 +163,7 @@ public class RegularTests {
         helper.succeedWhen(() -> helper.assertTrue(table(helper, TABLE).getDish().is(Items.PHANTOM_MEMBRANE), "a regular phantom should leave a membrane"));
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 600)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 600)
     public static void nobodyStepsOutOfTheLight(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         for (int x = 0; x < 47; x++) {
@@ -185,7 +183,7 @@ public class RegularTests {
         helper.runAfterDelay(500, helper::succeed);
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1500)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
     public static void aGuestWhoIsStillAroundIsNotDoubled(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -196,7 +194,7 @@ public class RegularTests {
         helper.succeedWhen(() -> helper.assertValueEqual(book(helper, host).get(zombie.getUUID()).visits(), 2, "visits"));
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1500)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
     public static void aGuestWhoGetsLostWaitsBeforeTryingAgain(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -217,7 +215,7 @@ public class RegularTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 2500)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 2500)
     public static void aNameTagKeepsARegularAround(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -247,7 +245,7 @@ public class RegularTests {
 
     // ---- Friends and former friends ----
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1500)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
     public static void regularsStayFriendlyWhenTheTruceBreaks(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
@@ -278,7 +276,7 @@ public class RegularTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1500)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1500)
     public static void hittingARegularLosesItForGood(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -295,7 +293,7 @@ public class RegularTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = REGULARS)
+    @GameTest(template = ARENA, batch = REGULARS)
     public static void onlyPlayersCanKillAGuestForGood(GameTestHelper helper) {
         floor(helper);
         Player host = host(helper);
@@ -312,7 +310,7 @@ public class RegularTests {
         helper.succeed();
     }
 
-    @GameTest(template = "grounds", batch = DAWN, timeoutTicks = 1500, skyAccess = true)
+    @GameTest(template = GROUNDS, batch = DAWN, timeoutTicks = 1500, skyAccess = true)
     public static void regularsAreGoneBeforeTheSunHurtsThem(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = host(helper);
@@ -329,12 +327,12 @@ public class RegularTests {
 
     // ---- The book ----
 
-    @GameTest(template = "arena", batch = REGULARS)
+    @GameTest(template = ARENA, batch = REGULARS)
     public static void visitsCountOncePerNight(GameTestHelper helper) {
         floor(helper);
         Mob spider = wild(helper, EntityType.SPIDER, new BlockPos(5, 2, 5));
         Guestbook book = new Guestbook();
-        ResourceLocation bun = ModItems.STICKY_BUN.getId(), honey = BuiltInRegistries.ITEM.getKey(Items.HONEY_BOTTLE);
+        ResourceLocation bun = BuiltInRegistries.ITEM.getKey(ModItems.STICKY_BUN.get()), honey = BuiltInRegistries.ITEM.getKey(Items.HONEY_BOTTLE);
         for (int meal = 0; meal < 5; meal++) {
             book.addMeal(spider, meal == 0 ? honey : bun, 7, 3);
         }
@@ -348,30 +346,30 @@ public class RegularTests {
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = REGULARS)
+    @GameTest(template = ARENA, batch = REGULARS)
     public static void theBookForgetsStrangersButNeverRegulars(GameTestHelper helper) {
         Guestbook book = new Guestbook();
         Set<String> names = new HashSet<>();
         for (int i = 0; i < 20; i++) {
             Mob regular = EntityType.CREEPER.create(helper.getLevel());
             for (int visit = 0; visit < 3; visit++) {
-                book.addMeal(regular, ModItems.BLAZING_CHILI.getId(), visit, 3);
+                book.addMeal(regular, BuiltInRegistries.ITEM.getKey(ModItems.BLAZING_CHILI.get()), visit, 3);
             }
             names.add(book.get(regular.getUUID()).regular().orElseThrow().name());
         }
         helper.assertValueEqual(names.size(), 20, "different names");
         helper.assertValueEqual((int) book.guests().stream().map(guest -> guest.regular().get().napkin()).distinct().count(), 16, "napkin colours in use");
         Mob oldest = EntityType.ZOMBIE.create(helper.getLevel());
-        book.addMeal(oldest, ModItems.LEFTOVER_HASH.getId(), 10, 3);
+        book.addMeal(oldest, BuiltInRegistries.ITEM.getKey(ModItems.LEFTOVER_HASH.get()), 10, 3);
         for (int i = 0; i < 24; i++) {
-            book.addMeal(EntityType.ZOMBIE.create(helper.getLevel()), ModItems.LEFTOVER_HASH.getId(), 11 + i, 3);
+            book.addMeal(EntityType.ZOMBIE.create(helper.getLevel()), BuiltInRegistries.ITEM.getKey(ModItems.LEFTOVER_HASH.get()), 11 + i, 3);
         }
         helper.assertValueEqual(book.guests().size(), 44, "guests remembered");
         helper.assertTrue(book.get(oldest.getUUID()) == null, "the stranger not seen for longest should be forgotten");
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = REGULARS)
+    @GameTest(template = ARENA, batch = REGULARS)
     public static void theBookSurvivesSavingAndSending(GameTestHelper helper) {
         floor(helper);
         Player host = host(helper);
@@ -397,7 +395,7 @@ public class RegularTests {
         helper.succeed();
     }
 
-    @GameTest(template = "grounds", batch = REGULARS, timeoutTicks = 1200)
+    @GameTest(template = GROUNDS, batch = REGULARS, timeoutTicks = 1200)
     public static void insultsAreNotedDown(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.CHORUS_COMPOTE.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());

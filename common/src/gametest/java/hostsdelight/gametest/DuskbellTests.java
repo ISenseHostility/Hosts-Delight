@@ -1,5 +1,6 @@
 package hostsdelight.gametest;
 
+import static hostsdelight.gametest.DinnerTests.ARENA;
 import static hostsdelight.gametest.DinnerTests.chairFacing;
 import static hostsdelight.gametest.DinnerTests.floor;
 import static hostsdelight.gametest.DinnerTests.guest;
@@ -15,8 +16,10 @@ import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,12 +40,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The crop that keeps the hours of a host, and what can be cooked from it. */
-@GameTestHolder(HostsDelight.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class DuskbellTests {
     private static final String DUSKBELLS = "duskbells", DAY_AND_NIGHT = "duskbells_day_and_night", GROWTH = "duskbells_growth";
     private static final long NOON = 6000, MIDNIGHT = 18000;
@@ -65,7 +64,7 @@ public class DuskbellTests {
 
     // ---- Growing ----
 
-    @GameTest(template = "arena", batch = GROWTH, skyAccess = true)
+    @GameTest(template = ARENA, batch = GROWTH, skyAccess = true)
     public static void duskbellsGrowOnlyAtNightUnderTheSky(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         plant(helper, 0);
@@ -88,14 +87,14 @@ public class DuskbellTests {
         });
     }
 
-    @GameTest(template = "arena", batch = DAY_AND_NIGHT, timeoutTicks = 600, skyAccess = true)
+    @GameTest(template = ARENA, batch = DAY_AND_NIGHT, timeoutTicks = 600, skyAccess = true)
     public static void duskbellsOpenAfterDarkAndCloseByDay(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         plant(helper, 5);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, true))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(level.getBlockState(helper.absolutePos(PLANT)).getLightEmission(level, helper.absolutePos(PLANT)), 7, "light of an open flower");
+                    helper.assertValueEqual(level.getBlockState(helper.absolutePos(PLANT)).getLightEmission(), 7, "light of an open flower");
                     level.setDayTime(24000 + NOON);
                 })
                 .thenWaitUntil(() -> helper.assertBlockProperty(PLANT, DuskbellBlock.OPEN, false))
@@ -110,7 +109,7 @@ public class DuskbellTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = DUSKBELLS, timeoutTicks = 300, skyAccess = true)
+    @GameTest(template = ARENA, batch = DUSKBELLS, timeoutTicks = 300, skyAccess = true)
     public static void pickingLeavesThePlantToGrowBack(GameTestHelper helper) {
         plant(helper, 5);
         helper.startSequence()
@@ -125,7 +124,7 @@ public class DuskbellTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = DUSKBELLS)
+    @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void onlyOpenFlowersAreWorthBreaking(GameTestHelper helper) {
         BlockState ripe = ModBlocks.DUSKBELLS.get().getStateForAge(5);
         for (int i = 0; i < 50; i++) {
@@ -142,7 +141,7 @@ public class DuskbellTests {
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = DUSKBELLS)
+    @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void seedsAreSownOnFarmland(GameTestHelper helper) {
         floor(helper);
         helper.setBlock(PLANT.below(), Blocks.FARMLAND);
@@ -156,7 +155,7 @@ public class DuskbellTests {
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = DUSKBELLS, timeoutTicks = 1600)
+    @GameTest(template = ARENA, batch = DUSKBELLS, timeoutTicks = 1600)
     public static void zombiesTendDuskbells(GameTestHelper helper) {
         floor(helper);
         BlockPos table = new BlockPos(10, 2, 10);
@@ -174,7 +173,7 @@ public class DuskbellTests {
 
     // ---- In the wild ----
 
-    @GameTest(template = "arena", batch = DUSKBELLS)
+    @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void duskbellsGrowWildInShadyForests(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var placed = ResourceKey.create(Registries.PLACED_FEATURE, HostsDelight.id("patch_wild_duskbells"));
@@ -203,9 +202,9 @@ public class DuskbellTests {
 
     // ---- In the kitchen ----
 
-    @GameTest(template = "arena", batch = DUSKBELLS)
+    @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void everyDishHasSomeoneToServeItTo(GameTestHelper helper) {
-        List<Item> dishes = ModItems.ITEMS.getEntries().stream().<Item>map(entry -> entry.get()).filter(item -> new ItemStack(item).getFoodProperties(null) != null && item != ModItems.DUSKBELL.get()).toList();
+        List<Item> dishes = ModItems.ALL.stream().<Item>map(Supplier::get).filter(item -> new ItemStack(item).has(DataComponents.FOOD) && item != ModItems.DUSKBELL.get()).toList();
         helper.assertValueEqual(dishes.size(), 12, "dishes");
         for (Item dish : dishes) {
             helper.assertTrue(Arrays.stream(GuestType.values()).anyMatch(type -> type.likes(new ItemStack(dish))), "nobody likes " + dish);

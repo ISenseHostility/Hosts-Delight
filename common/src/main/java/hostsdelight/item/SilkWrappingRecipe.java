@@ -43,7 +43,7 @@ public class SilkWrappingRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (stack.is(ModItems.SILK_WRAP)) {
+            if (stack.is(ModItems.SILK_WRAP.get())) {
                 wraps++;
             } else if (meal.isEmpty() && canWrap(stack)) {
                 meal = stack;

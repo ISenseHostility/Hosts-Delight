@@ -9,7 +9,6 @@ import hostsdelight.mixin.PhantomAccessor;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,6 +39,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Everything a guest does from hearing the bell to going home. Which part they are at lives in {@link GuestState}. */
 public class AttendDinnerGoal extends Goal {
@@ -282,12 +282,12 @@ public class AttendDinnerGoal extends Goal {
 
         Guestbooks.addMeal(dinner, mob, dish);
         List<ItemStack> leaving = new ArrayList<>(Gifts.from(dinner, mob, type, dish, hasCrops));
-        ItemStack container = Gifts.emptyContainer(dish, mob);
+        ItemStack container = Gifts.emptyContainer(dish);
         if (!container.isEmpty()) {
             leaving.add(container);
         }
         if (!leaving.isEmpty()) {
-            table.setDish(leaving.removeFirst());
+            table.setDish(leaving.remove(0));
         }
         for (ItemStack extra : leaving) {
             Block.popResourceFromFace(level, table.getBlockPos(), net.minecraft.core.Direction.UP, extra);

@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -28,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Table manners for a Warden. Wardens think with a brain rather than with goals, so for as long as this goal is in
@@ -164,7 +164,7 @@ public class WardenFeastGoal extends Goal {
             eaten++;
             Guestbooks.of(level.getServer()).write(host, book -> book.addDish(Guestbook.WARDEN, Guestbooks.id(dish)));
             lastTable = table;
-            ItemStack container = Gifts.emptyContainer(table.takeDish(), warden);
+            ItemStack container = Gifts.emptyContainer(table.takeDish());
             if (!container.isEmpty()) {
                 Block.popResourceFromFace(level, table.getBlockPos(), Direction.UP, container);
             }
@@ -174,7 +174,7 @@ public class WardenFeastGoal extends Goal {
     private void leaveGift(ServerLevel level, SupperTableBlockEntity table) {
         List<ItemStack> gifts = new ArrayList<>(Gifts.roll(warden, GIFT));
         if (!gifts.isEmpty() && table.getDish().isEmpty() && !table.isRemoved()) {
-            table.setDish(gifts.removeFirst());
+            table.setDish(gifts.remove(0));
         }
         gifts.forEach(gift -> Block.popResourceFromFace(level, table.getBlockPos(), Direction.UP, gift));
         level.sendParticles(ParticleTypes.SCULK_SOUL, warden.getX(), warden.getEyeY(), warden.getZ(), 12, 0.5, 0.5, 0.5, 0.02);

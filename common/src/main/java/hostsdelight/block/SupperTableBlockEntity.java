@@ -1,7 +1,6 @@
 package hostsdelight.block;
 
 import hostsdelight.registry.ModBlockEntities;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -11,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 public class SupperTableBlockEntity extends BlockEntity {
     private ItemStack dish = ItemStack.EMPTY;

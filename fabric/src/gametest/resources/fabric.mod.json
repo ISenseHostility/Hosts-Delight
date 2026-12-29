@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "hostsdelight_gametest",
+  "version": "1",
+  "name": "Host's Delight game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "hostsdelight.gametest.DinnerTests",
+      "hostsdelight.gametest.DuskbellTests",
+      "hostsdelight.gametest.PlatformTests",
+      "hostsdelight.gametest.RegularTests",
+      "hostsdelight.gametest.SpecialGuestTests",
+      "hostsdelight.gametest.WoodTests"
+    ]
+  }
+}

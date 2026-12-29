@@ -1,6 +1,7 @@
 package hostsdelight.block;
 
 import com.mojang.serialization.MapCodec;
+import hostsdelight.Platform;
 import hostsdelight.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,7 +27,6 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.CommonHooks;
 
 /** A crop for those who stay up: it grows under the night sky, and its flowers can only be picked while they are open. */
 public class DuskbellBlock extends CropBlock {
@@ -77,7 +77,7 @@ public class DuskbellBlock extends CropBlock {
 
     @Override
     protected ItemLike getBaseSeedId() {
-        return ModItems.DUSKBELL_SEEDS;
+        return ModItems.DUSKBELL_SEEDS.get();
     }
 
     @Override
@@ -99,13 +99,9 @@ public class DuskbellBlock extends CropBlock {
             lookUpSoon(level, pos); // In case something placed the plant without telling it.
             return;
         }
-        if (!level.isAreaLoaded(pos, 1) || !level.isNight() || !level.canSeeSky(pos)) {
-            return;
-        }
-        float speed = getGrowthSpeed(state, level, pos) * (1.0F + level.getMoonBrightness());
-        if (CommonHooks.canCropGrow(level, pos, state, random.nextInt((int) (25.0F / speed) + 1) == 0)) {
-            level.setBlock(pos, getStateForAge(getAge(state) + 1), Block.UPDATE_CLIENTS);
-            CommonHooks.fireCropGrowPost(level, pos, state);
+        // Growing looks at the soil next to the plant, which should not load a chunk.
+        if (level.hasChunksAt(pos.offset(-1, 0, -1), pos.offset(1, 0, 1)) && level.isNight() && level.canSeeSky(pos)) {
+            Platform.INSTANCE.tryToGrow(level, pos, state, getStateForAge(getAge(state) + 1), 1.0F + level.getMoonBrightness());
         }
     }
 

@@ -1,8 +1,13 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net' }
         maven { url = 'https://maven.neoforged.net/releases' }
+        gradlePluginPortal()
     }
 }
-
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
 rootProject.name = 'hosts-delight'
+// common/ isn't a project: each loader compiles those sources itself, against its own version of the game
+include 'neoforge', 'fabric'

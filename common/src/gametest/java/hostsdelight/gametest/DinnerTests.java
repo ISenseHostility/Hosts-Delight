@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -42,13 +43,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Plays out whole dinners on a small floor. Table in the middle, candelabra beside it, guests from the corner. */
-@GameTestHolder(HostsDelight.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class DinnerTests {
     static final BlockPos TABLE = new BlockPos(10, 2, 10);
     static final BlockPos CHAIR = TABLE.south();
@@ -58,6 +54,8 @@ public class DinnerTests {
     static final BlockPos BELL = new BlockPos(12, 2, 7);
     static final BlockPos CORNER = new BlockPos(3, 2, 17);
 
+    static final String ARENA = "hostsdelight:arena";
+    private static final String LONG_WALK = "hostsdelight:long_walk";
     static final String NIGHT = "night", DAY = "day", QUARREL = "quarrel", FAR = "far";
 
     // Keep each test's bell from reaching the neighbouring tests' mobs.
@@ -92,7 +90,7 @@ public class DinnerTests {
 
     // ---- The bell ----
 
-    @GameTest(template = "arena", batch = DAY)
+    @GameTest(template = ARENA, batch = DAY)
     public static void bellIsRefusedByDay(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         helper.runAfterDelay(5, () -> {
@@ -101,7 +99,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void bellExplainsWhatIsMissing(GameTestHelper helper) {
         floor(helper);
         helper.runAfterDelay(5, () -> {
@@ -119,7 +117,7 @@ public class DinnerTests {
 
     // ---- Guests and gifts ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1500)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1500)
     public static void zombieEatsThenTendsCrops(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         BlockPos crop = new BlockPos(16, 2, 12);
@@ -135,7 +133,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void zombieWithoutCropsLeavesAGiftAndGoes(GameTestHelper helper) {
         layTable(helper, new ItemStack(Items.RABBIT_STEW));
         Mob zombie = guest(helper, EntityType.HUSK, CORNER);
@@ -152,7 +150,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void skeletonLeavesArrowsFlavouredByTheMeal(GameTestHelper helper) {
         ItemStack stew = new ItemStack(Items.SUSPICIOUS_STEW);
         stew.set(DataComponents.SUSPICIOUS_STEW_EFFECTS, new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(MobEffects.WITHER, 160))));
@@ -167,7 +165,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void creeperLeavesABurpAndDoesNotExplode(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.GUNPOWDER_FIZZ.get()));
         Mob creeper = guest(helper, EntityType.CREEPER, CORNER);
@@ -179,7 +177,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "long_walk", batch = FAR, timeoutTicks = 1800)
+    @GameTest(template = LONG_WALK, batch = FAR, timeoutTicks = 1800)
     public static void guestsWalkInFromFarAway(GameTestHelper helper) {
         floor(helper, 47, 15);
         BlockPos table = new BlockPos(43, 2, 7);
@@ -200,7 +198,7 @@ public class DinnerTests {
         helper.succeedWhen(() -> helper.assertTrue(table(helper, table).getDish().is(Items.TIPPED_ARROW), "the skeleton should have eaten"));
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 400)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 400)
     public static void mobsThatCannotReachTheTableStayHome(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -218,7 +216,7 @@ public class DinnerTests {
 
     // ---- The truce ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 600)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 600)
     public static void truceStopsMobsUntilTheHostStrikes(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -244,7 +242,7 @@ public class DinnerTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 800)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 800)
     public static void boneBrothInsultsSkeletons(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.MOONMILK_CHOWDER.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
@@ -258,7 +256,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 800)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 800)
     public static void takingAGuestsPlateBreaksTheTruce(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
@@ -271,7 +269,7 @@ public class DinnerTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 300)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 300)
     public static void catsKeepCreepersAway(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.BLAZING_CHILI.get()));
         helper.spawnWithNoFreeWill(EntityType.CAT, new BlockPos(12, 2, 11));
@@ -283,7 +281,7 @@ public class DinnerTests {
         });
     }
 
-    @GameTest(template = "arena", batch = QUARREL, timeoutTicks = 1500)
+    @GameTest(template = ARENA, batch = QUARREL, timeoutTicks = 1500)
     public static void quarrelsCanDropAMusicDisc(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.MOONMILK_CHOWDER.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
@@ -303,7 +301,7 @@ public class DinnerTests {
 
     // ---- Candles, saving and blocks ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 600)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 600)
     public static void burntDownCandlesEndDinnerAndCanBeReplaced(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
@@ -330,7 +328,7 @@ public class DinnerTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 600)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 600)
     public static void breakingTheCandelabraEndsDinnerWithoutDuplicatingIt(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
@@ -348,7 +346,7 @@ public class DinnerTests {
     }
 
     /** Swaps in freshly loaded copies of the candelabra and the guest, as reloading the chunk would. */
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1500)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1500)
     public static void dinnerSurvivesAReload(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Mob guest = guest(helper, EntityType.ZOMBIE, CORNER);
@@ -379,7 +377,7 @@ public class DinnerTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void tableHoldsOneDishAndDropsItWhenBroken(GameTestHelper helper) {
         layTable(helper, ItemStack.EMPTY);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -401,20 +399,20 @@ public class DinnerTests {
     }
 
     /** What the players see has to follow, also when the plate becomes empty. */
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void playersSeeThePlateBeingEmptied(GameTestHelper helper) {
         layTable(helper, new ItemStack(Items.APPLE));
         SupperTableBlockEntity table = table(helper, TABLE);
         SupperTableBlockEntity seen = new SupperTableBlockEntity(table.getBlockPos(), table.getBlockState());
-        seen.onDataPacket(null, table.getUpdatePacket(), helper.getLevel().registryAccess());
+        receive(helper, seen, table.getUpdatePacket());
         helper.assertTrue(seen.getDish().is(Items.APPLE), "players should see the apple");
         table.takeDish();
-        seen.onDataPacket(null, table.getUpdatePacket(), helper.getLevel().registryAccess());
+        receive(helper, seen, table.getUpdatePacket());
         helper.assertTrue(seen.getDish().isEmpty(), "players should see it being taken, but still see " + seen.getDish());
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void burpClearsACubeAndDropsEverything(GameTestHelper helper) {
         floor(helper);
         for (BlockPos pos : BlockPos.betweenClosed(5, 2, 5, 9, 6, 9)) {
@@ -422,13 +420,14 @@ public class DinnerTests {
         }
         helper.setBlock(new BlockPos(6, 3, 6), Blocks.OBSIDIAN);
         helper.setBlock(new BlockPos(8, 3, 6), Blocks.CHEST);
-        ServerPlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
         ItemStack burps = new ItemStack(ModItems.CONTAINED_BURP.get(), 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, burps);
         BlockPos face = new BlockPos(7, 4, 5);
         BlockPos clicked = helper.absolutePos(face);
         burps.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, burps, new BlockHitResult(Vec3.atCenterOf(clicked), Direction.NORTH, clicked, false)));
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.server.getPlayerList().remove(player);
 
         int cobble = helper.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
         helper.assertValueEqual(cobble, 25, "cobblestone dropped");
@@ -440,7 +439,7 @@ public class DinnerTests {
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void everythingHasARecipe(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("supper_table", "dining_chair", "candelabra", "dinner_bell",
@@ -506,6 +505,13 @@ public class DinnerTests {
     static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         helper.useBlock(pos, player);
+    }
+
+    /** Does what the game does with this packet on the side of the players. */
+    private static void receive(GameTestHelper helper, BlockEntity seen, ClientboundBlockEntityDataPacket packet) {
+        if (!packet.getTag().isEmpty()) {
+            seen.loadWithComponents(packet.getTag(), helper.getLevel().registryAccess());
+        }
     }
 
     static SupperTableBlockEntity table(GameTestHelper helper, BlockPos pos) {

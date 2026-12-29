@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -17,13 +16,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Every dinner being held right now, and the rules of the truce. Server side only. */
 public final class Dinners {
     private static final int BELL_REACH = 10;
     private static final Map<ResourceKey<Level>, Map<BlockPos, Dinner>> ACTIVE = new HashMap<>();
 
-    static void clear() {
+    public static void clear() {
         ACTIVE.clear();
     }
 

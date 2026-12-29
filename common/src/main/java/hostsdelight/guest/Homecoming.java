@@ -1,9 +1,9 @@
 package hostsdelight.guest;
 
 import hostsdelight.HostsConfig;
+import hostsdelight.Platform;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +19,7 @@ import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import org.jetbrains.annotations.Nullable;
 
 /** Has a guest from an earlier night walk in out of the dark again, as the same mob it was then. */
 final class Homecoming {
@@ -89,7 +89,7 @@ final class Homecoming {
     private static void dress(ServerLevel level, Mob mob, KnownGuest guest) {
         // Guests come alone: this keeps the game from putting them on a chicken.
         SpawnGroupData alone = mob instanceof Zombie ? new Zombie.ZombieGroupData(false, false) : mob instanceof Spider ? new Spider.SpiderEffectsGroupData() : null;
-        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, alone);
+        Platform.INSTANCE.finalizeSpawn(level, mob, MobSpawnType.EVENT, alone);
         mob.getPassengers().forEach(Entity::discard);
 
         CompoundTag tag = mob.saveWithoutId(new CompoundTag());

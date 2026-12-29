@@ -3,6 +3,7 @@ package hostsdelight.gametest;
 import static hostsdelight.gametest.DinnerTests.*;
 
 import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.GuestType;
@@ -55,12 +56,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The spider, enderman, witch, phantom and Warden, and the gifts only they bring. */
-@GameTestHolder(HostsDelight.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class SpecialGuestTests {
     private static final String WARDEN = "warden";
     private static final List<Item> FEAST = List.of(
@@ -74,7 +71,7 @@ public class SpecialGuestTests {
 
     // ---- Tastes ----
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void everyGuestHasTastesAndEveryTagLoads(GameTestHelper helper) {
         List<ItemStack> items = BuiltInRegistries.ITEM.stream().map(ItemStack::new).toList();
         for (GuestType type : GuestType.values()) {
@@ -91,7 +88,7 @@ public class SpecialGuestTests {
 
     // ---- Spider ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void spiderLeavesSilkWraps(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.STICKY_BUN.get()));
         Mob spider = guest(helper, EntityType.SPIDER, CORNER);
@@ -103,7 +100,7 @@ public class SpecialGuestTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT)
+    @GameTest(template = ARENA, batch = NIGHT)
     public static void silkWrapMakesMealsStack(GameTestHelper helper) {
         ItemStack wrap = new ItemStack(ModItems.SILK_WRAP.get());
         ItemStack stew = new ItemStack(Items.MUSHROOM_STEW);
@@ -132,14 +129,14 @@ public class SpecialGuestTests {
 
     // ---- Enderman ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void endermanBringsSomethingFromABiomeTheHostHasNotSeen(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.CHORUS_COMPOTE.get()));
         ServerPlayer host = guestOfHonour(helper);
         var advancement = host.server.getAdvancements().get(ResourceLocation.withDefaultNamespace("adventure/adventuring_time"));
         advancement.value().criteria().keySet().stream().filter(biome -> !biome.equals("minecraft:mushroom_fields"))
                 .forEach(biome -> host.getAdvancements().award(advancement, biome));
-        var all = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getDataMap(Souvenirs.DATA_MAP);
+        var all = Platform.INSTANCE.souvenirs(host.server);
         helper.assertValueEqual(all.keySet().size(), advancement.value().criteria().size(), "biomes with souvenirs");
         Set<ResourceKey<Biome>> unseen = Souvenirs.unseenBy(host, all.keySet());
         helper.assertValueEqual(unseen, Set.of(Biomes.MUSHROOM_FIELDS), "unseen biomes");
@@ -165,7 +162,7 @@ public class SpecialGuestTests {
 
     // ---- Witch ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void witchSeasonsAnotherDish(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.SWAMP_GUMBO.get()));
         helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
@@ -174,7 +171,7 @@ public class SpecialGuestTests {
         ringSoon(helper);
         helper.succeedWhen(() -> {
             ItemStack dish = table(helper, TABLE_2).getDish();
-            helper.assertTrue(dish.is(ModItems.LEFTOVER_HASH.get()) && dish.has(ModComponents.BEWITCHED), "the other dish should be bewitched, found " + dish);
+            helper.assertTrue(dish.is(ModItems.LEFTOVER_HASH.get()) && dish.has(ModComponents.BEWITCHED.get()), "the other dish should be bewitched, found " + dish);
             FoodProperties plain = new ItemStack(ModItems.LEFTOVER_HASH.get()).get(DataComponents.FOOD);
             FoodProperties seasoned = dish.get(DataComponents.FOOD);
             helper.assertTrue(seasoned.effects().size() == plain.effects().size() + 1 && seasoned.nutrition() == plain.nutrition(), "exactly one effect should be added");
@@ -188,7 +185,7 @@ public class SpecialGuestTests {
         });
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
     public static void witchWithNothingToSeasonLeavesAPotion(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.SWAMP_GUMBO.get()));
         guest(helper, EntityType.WITCH, CORNER);
@@ -201,7 +198,7 @@ public class SpecialGuestTests {
 
     // ---- Phantom ----
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 1200, skyAccess = true)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200, skyAccess = true)
     public static void phantomFliesInAndTakesInsomniaAway(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         ServerPlayer host = guestOfHonour(helper);
@@ -221,7 +218,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = NIGHT, timeoutTicks = 300, skyAccess = true)
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 300, skyAccess = true)
     public static void phantomsStayAwayFromCoveredTables(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LULLABY_TEA.get()));
         helper.setBlock(CHAIR.above(5), Blocks.STONE);
@@ -235,7 +232,7 @@ public class SpecialGuestTests {
 
     // ---- Warden ----
 
-    @GameTest(template = "arena", batch = WARDEN, timeoutTicks = 2400)
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 2400)
     public static void wardenEatsAFeastAndLeavesTreasure(GameTestHelper helper) {
         layFeast(helper);
         ServerPlayer host = guestOfHonour(helper);
@@ -276,7 +273,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = WARDEN, timeoutTicks = 2400)
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 2400)
     public static void wardenSkipsAPlateItCannotReach(GameTestHelper helper) {
         layFeast(helper);
         BlockPos walledIn = new BlockPos(17, 2, 7);
@@ -299,7 +296,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = WARDEN, timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 1200)
     public static void wardenForgivesTwoNoisesButNotThree(GameTestHelper helper) {
         layFeast(helper);
         Player host = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -340,7 +337,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = WARDEN, timeoutTicks = 1600)
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 1600)
     public static void wardenFeastSurvivesAReloadWithoutASecondWarden(GameTestHelper helper) {
         layFeast(helper);
         helper.runAfterDelay(5, () -> helper.assertValueEqual(ring(helper), RingResult.STARTED, "bell"));
@@ -369,7 +366,7 @@ public class SpecialGuestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", batch = WARDEN, timeoutTicks = 600)
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 600)
     public static void wildWardensRespectTheTruce(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
         Player host = helper.makeMockPlayer(GameType.SURVIVAL);

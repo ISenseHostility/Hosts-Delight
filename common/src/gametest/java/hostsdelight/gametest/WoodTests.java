@@ -1,5 +1,6 @@
 package hostsdelight.gametest;
 
+import static hostsdelight.gametest.DinnerTests.ARENA;
 import static hostsdelight.gametest.DinnerTests.floor;
 import static hostsdelight.gametest.DinnerTests.guest;
 import static hostsdelight.gametest.DinnerTests.night;
@@ -36,12 +37,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Tables and chairs do the same job in every wood. */
-@GameTestHolder(HostsDelight.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class WoodTests {
     private static final String WOODS = "woods";
 
@@ -50,7 +47,7 @@ public class WoodTests {
         night(level);
     }
 
-    @GameTest(template = "arena", batch = WOODS)
+    @GameTest(template = ARENA, batch = WOODS)
     public static void everyWoodMakesItsOwnFurniture(GameTestHelper helper) {
         ItemStack canvas = new ItemStack(vectorwing.farmersdelight.common.registry.ModItems.CANVAS.get()), stick = new ItemStack(Items.STICK), none = ItemStack.EMPTY;
         for (Wood wood : Wood.values()) {
@@ -70,7 +67,7 @@ public class WoodTests {
         helper.succeed();
     }
 
-    @GameTest(template = "arena", batch = WOODS)
+    @GameTest(template = ARENA, batch = WOODS)
     public static void oakKeepsTheNameItHadBeforeOtherWoods(GameTestHelper helper) {
         helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.SUPPER_TABLES.get(Wood.OAK).get()), HostsDelight.id("supper_table"), "oak table");
         helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.DINING_CHAIRS.get(Wood.OAK).get()), HostsDelight.id("dining_chair"), "oak chair");
@@ -78,7 +75,7 @@ public class WoodTests {
     }
 
     /** One long table with a place in every wood, and someone in every chair. */
-    @GameTest(template = "arena", batch = WOODS, timeoutTicks = 1600)
+    @GameTest(template = ARENA, batch = WOODS, timeoutTicks = 1600)
     public static void guestsSitDownAtEveryWood(GameTestHelper helper) {
         floor(helper);
         Wood[] woods = Wood.values();

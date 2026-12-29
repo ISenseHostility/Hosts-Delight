@@ -1,29 +1,40 @@
 package hostsdelight.guest;
 
+import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
+import java.io.Reader;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.annotation.Nullable;
+import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.neoforge.registries.datamaps.DataMapType;
-import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * What endermen bring back from their travels. Each biome's souvenirs come from the data map
@@ -35,18 +46,48 @@ public record Souvenirs(List<Holder<Item>> items, int count) {
             ExtraCodecs.intRange(1, 64).optionalFieldOf("count", 8).forGetter(Souvenirs::count)
     ).apply(instance, Souvenirs::new));
 
-    public static final DataMapType<Biome, Souvenirs> DATA_MAP = DataMapType.builder(HostsDelight.id("enderman_souvenirs"), Registries.BIOME, CODEC).build();
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final ResourceLocation FILE = HostsDelight.id("data_maps/worldgen/biome/enderman_souvenirs.json");
 
     /** The game already keeps track of every overworld biome a player has seen, for this advancement. */
     private static final ResourceLocation ADVENTURING_TIME = ResourceLocation.withDefaultNamespace("adventure/adventuring_time");
 
-    public static void registerDataMap(RegisterDataMapTypesEvent event) {
-        event.register(DATA_MAP);
+    /** Reads the data map where the loader does not do so itself. Later data packs add to the earlier ones, and win over them. */
+    public static Map<ResourceKey<Biome>, Souvenirs> readAll(MinecraftServer server) {
+        Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
+        Map<ResourceKey<Biome>, Souvenirs> all = new HashMap<>();
+        for (Resource resource : server.getResourceManager().getResourceStack(FILE)) {
+            try (Reader reader = resource.openAsReader()) {
+                DataMap map = DataMap.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
+                if (map.replace) {
+                    all.clear();
+                }
+                map.values.forEach((key, souvenirs) -> find(biomes, key).forEach(biome -> all.put(biome, souvenirs)));
+                map.remove.forEach(key -> find(biomes, key).forEach(all::remove));
+            } catch (Exception exception) {
+                LOGGER.error("Could not read {} from {}", FILE, resource.sourcePackId(), exception);
+            }
+        }
+        return all;
+    }
+
+    private static Stream<ResourceKey<Biome>> find(Registry<Biome> biomes, ExtraCodecs.TagOrElementLocation key) {
+        return key.tag() ? biomes.getTag(TagKey.create(Registries.BIOME, key.id())).stream().flatMap(HolderSet::stream).flatMap(biome -> biome.unwrapKey().stream())
+                : biomes.getHolder(key.id()).stream().map(Holder.Reference::key);
+    }
+
+    /** One file, in the format that NeoForge uses. */
+    private record DataMap(boolean replace, Map<ExtraCodecs.TagOrElementLocation, Souvenirs> values, List<ExtraCodecs.TagOrElementLocation> remove) {
+        static final Codec<DataMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.BOOL.optionalFieldOf("replace", false).forGetter(DataMap::replace),
+                Codec.unboundedMap(ExtraCodecs.TAG_OR_ELEMENT_ID, Codec.withAlternative(Souvenirs.CODEC.fieldOf("value").codec(), Souvenirs.CODEC)).fieldOf("values").forGetter(DataMap::values),
+                ExtraCodecs.TAG_OR_ELEMENT_ID.listOf().optionalFieldOf("remove", List.of()).forGetter(DataMap::remove)
+        ).apply(instance, DataMap::new));
     }
 
     static List<ItemStack> fetch(Dinner dinner) {
         ServerPlayer host = dinner.level().getServer().getPlayerList().getPlayer(dinner.host());
-        Map<ResourceKey<Biome>, Souvenirs> all = dinner.level().registryAccess().registryOrThrow(Registries.BIOME).getDataMap(DATA_MAP);
+        Map<ResourceKey<Biome>, Souvenirs> all = Platform.INSTANCE.souvenirs(dinner.level().getServer());
         Set<ResourceKey<Biome>> unseen = unseenBy(host, all.keySet());
         List<ResourceKey<Biome>> choices = new ArrayList<>(unseen.isEmpty() ? all.keySet() : unseen);
         if (choices.isEmpty()) {

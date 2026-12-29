@@ -1,23 +1,22 @@
 package hostsdelight.registry;
 
-import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.block.SupperTableBlockEntity;
-import net.minecraft.core.registries.Registries;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModBlockEntities {
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, HostsDelight.MOD_ID);
+    public static final Supplier<BlockEntityType<SupperTableBlockEntity>> SUPPER_TABLE = Platform.INSTANCE.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "supper_table",
+            () -> BlockEntityType.Builder.of(SupperTableBlockEntity::new, ModBlocks.SUPPER_TABLES.values().stream().map(Supplier::get).toArray(Block[]::new)).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupperTableBlockEntity>> SUPPER_TABLE = BLOCK_ENTITIES.register("supper_table",
-            () -> BlockEntityType.Builder.of(SupperTableBlockEntity::new, ModBlocks.SUPPER_TABLES.values().stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
-
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CandelabraBlockEntity>> CANDELABRA = BLOCK_ENTITIES.register("candelabra",
+    public static final Supplier<BlockEntityType<CandelabraBlockEntity>> CANDELABRA = Platform.INSTANCE.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "candelabra",
             () -> BlockEntityType.Builder.of(CandelabraBlockEntity::new, ModBlocks.CANDELABRA.get()).build(null));
+
+    public static void register() {
+    }
 
     private ModBlockEntities() {
     }

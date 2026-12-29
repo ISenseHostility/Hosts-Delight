@@ -1,5 +1,6 @@
 package hostsdelight.item;
 
+import hostsdelight.Platform;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.CommonHooks;
 
 /** A creeper's thanks: blows a tidy 3x3x3 hole in the wall, drops every block, and hurts no one. */
 public class ContainedBurpItem extends Item {
@@ -56,7 +56,7 @@ public class ContainedBurpItem extends Item {
         return !state.isAir() && !state.hasBlockEntity() && !state.liquid()
                 && state.getDestroySpeed(level, pos) >= 0.0F && state.getBlock().getExplosionResistance() < TOUGHEST
                 && player.mayBuild() && level.mayInteract(player, pos)
-                && !CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos.immutable(), state).isCanceled();
+                && Platform.INSTANCE.mayBreak(level, player, pos.immutable(), state);
     }
 
     @Override

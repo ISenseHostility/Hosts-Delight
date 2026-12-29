@@ -25,7 +25,7 @@ public record GuestState(Phase phase, BlockPos candles, BlockPos chair, long cal
     ).apply(instance, GuestState::new));
 
     public static GuestState of(Entity entity) {
-        return entity.getExistingData(ModAttachments.GUEST).orElse(NONE);
+        return ModAttachments.GUEST.get(entity);
     }
 
     public static GuestState invited(BlockPos candles, BlockPos chair) {
@@ -41,7 +41,7 @@ public record GuestState(Phase phase, BlockPos candles, BlockPos chair, long cal
     }
 
     public void applyTo(Entity entity) {
-        entity.setData(ModAttachments.GUEST, this);
+        ModAttachments.GUEST.set(entity, this);
     }
 
     /** Busy with dinner in some way, from hearing the bell to walking off full. */

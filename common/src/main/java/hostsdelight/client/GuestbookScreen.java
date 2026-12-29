@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -83,7 +84,7 @@ public class GuestbookScreen extends Screen {
     }
 
     public void turnTo(int target) {
-        page = Math.clamp(target, 0, pages.size() - 1);
+        page = Mth.clamp(target, 0, pages.size() - 1);
         forward.visible = page < pages.size() - 1;
         back.visible = page > 0;
     }

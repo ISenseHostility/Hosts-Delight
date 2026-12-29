@@ -1,20 +1,20 @@
 package hostsdelight.registry;
 
 import com.mojang.serialization.Codec;
-import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
+import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Unit;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModComponents {
-    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, HostsDelight.MOD_ID);
-
     /** Marks a dish a witch has already seen to, so that no dish is seasoned twice. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> BEWITCHED = COMPONENTS.registerComponentType("bewitched",
-            builder -> builder.persistent(Codec.unit(Unit.INSTANCE)).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
+    public static final Supplier<DataComponentType<Unit>> BEWITCHED = Platform.INSTANCE.register(BuiltInRegistries.DATA_COMPONENT_TYPE, "bewitched",
+            () -> DataComponentType.<Unit>builder().persistent(Codec.unit(Unit.INSTANCE)).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)).build());
+
+    public static void register() {
+    }
 
     private ModComponents() {
     }
