@@ -188,6 +188,8 @@ Pick the file for your Minecraft version and loader and put it in your `mods` fo
 | 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
 | 1.20.1 | [Fabric](https://fabricmc.net/use/) | [Farmer's Delight Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 
+Farmer's Delight should be version 1.3.1 or newer. On Fabric, that is Refabricated 2.5.0 for Minecraft 1.20.1, 3.3.0 for 1.21.1 and 3.6.0 for 26.x.
+
 In multiplayer, both the server and the players need it, just like Farmer's Delight.
 
 <a name="supported-versions"></a>
