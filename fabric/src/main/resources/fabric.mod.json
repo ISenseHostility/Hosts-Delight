@@ -24,6 +24,6 @@
     "java": ">=${java_version}",
     "fabricloader": "${fabric_loader_version_range}",
     "fabric-api": "*",
-    "farmersdelight": "*"
+    "farmersdelight": "${farmersdelight_fabric_version_range}"
   }
 }

@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Unit;
+import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * Finds the methods with {@link GameTest}. The game wants a registered function for each of them, and a data pack that says how to run it.
@@ -43,6 +44,8 @@ public final class Tests {
 
         @Override
         public Unit setup(ServerLevel level) {
+            // The game can tick thousands of times while it makes room for the tests, and night would be over by then.
+            level.getGameRules().set(GameRules.ADVANCE_TIME, false, level.getServer());
             with(BeforeBatch.class).filter(method -> method.getAnnotation(BeforeBatch.class).batch().equals(name)).forEach(method -> call(method, level));
             return Unit.INSTANCE;
         }

@@ -93,18 +93,19 @@ subprojects {
     // Fills in the ${...} placeholders from gradle.properties and versions/
     tasks.named('processResources') {
         def props = [
-            minecraft_version_range    : neoforge ? neoforge_minecraft_version_range : fabric_minecraft_version_range,
-            neoforge_version_range     : neoforge_version_range,
-            fabric_loader_version_range: fabric_loader_version_range,
-            java_version               : java_version,
-            mod_id                     : mod_id,
-            mod_name                   : mod_name,
-            mod_description            : mod_description,
-            mod_version                : mod_version,
-            mod_license                : mod_license,
-            mod_author                 : mod_author,
-            mod_homepage               : mod_homepage,
-            mod_issues                 : mod_issues
+            minecraft_version_range            : neoforge ? neoforge_minecraft_version_range : fabric_minecraft_version_range,
+            neoforge_version_range             : neoforge_version_range,
+            fabric_loader_version_range        : fabric_loader_version_range,
+            farmersdelight_fabric_version_range: farmersdelight_fabric_version_range,
+            java_version                       : java_version,
+            mod_id                             : mod_id,
+            mod_name                           : mod_name,
+            mod_description                    : mod_description,
+            mod_version                        : mod_version,
+            mod_license                        : mod_license,
+            mod_author                         : mod_author,
+            mod_homepage                       : mod_homepage,
+            mod_issues                         : mod_issues
         ]
         inputs.properties props
         filesMatching(['META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
