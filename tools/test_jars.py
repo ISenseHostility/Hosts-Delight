@@ -415,15 +415,15 @@ class Test:
         for what, place, words in kept["chests"]:
             items = server.data(f"block {place} Items")
             check(f"from {name}: {what} is still in the chest", all(re.search(new(word), items) for word in words), items)
-        for uuid, kind in victims:
-            # Unless it is still around in that world
-            server.run(f'summon {kind} 0 200 0 {{UUID:[I;{",".join(map(str, uuid))}],NoAI:1b,PersistenceRequired:1b}}')
         end = time.time() + 60
-        for uuid, _ in victims:
+        for uuid, kind in victims:
             digits = "".join(f"{number & 0xffffffff:08x}" for number in uuid)
-            # Those who are still around take a moment to load
-            while not any("Killed" in line for line in server.run("kill " + "-".join((digits[:8], digits[8:12], digits[12:16], digits[16:20], digits[20:])))) and time.time() < end:
+            kill = "kill " + "-".join((digits[:8], digits[8:12], digits[12:16], digits[16:20], digits[20:]))
+            # If it was still around in that world, or dying, that one has to go first
+            while not any("Summoned" in line for line in server.run(f'summon {kind} 0 200 0 {{UUID:[I;{",".join(map(str, uuid))}],NoAI:1b,PersistenceRequired:1b}}')) and time.time() < end:
+                server.run(kill)
                 time.sleep(1)
+            server.run(kill)
         time.sleep(2)
         # A world from Forge names a data pack for every mod, and NeoForge has one for all of them
         self.finish(expected=self.CORRECTED + "|Missing data pack mod:")
