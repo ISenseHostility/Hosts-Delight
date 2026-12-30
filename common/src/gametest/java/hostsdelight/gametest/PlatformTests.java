@@ -3,20 +3,33 @@ package hostsdelight.gametest;
 import static hostsdelight.gametest.DinnerTests.ARENA;
 import static hostsdelight.gametest.DinnerTests.floor;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Dynamic;
 import hostsdelight.HostsDelight;
 import hostsdelight.Platform;
+import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.Souvenirs;
 import hostsdelight.registry.ModAttachments;
+import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -114,6 +127,28 @@ public class PlatformTests {
         helper.assertTrue(tool.test(new ItemStack(vectorwing.farmersdelight.common.registry.ModItems.IRON_KNIFE.get())), "a knife should do");
         helper.assertFalse(tool.test(new ItemStack(Items.STICK)), "a stick should not");
         helper.succeed();
+    }
+
+    /** Worlds from Minecraft 1.20.1 write down items in another way, also those on a supper table. */
+    @GameTest(template = ARENA, batch = PLATFORM)
+    public static void platesFromMinecraft1_20KeepWhatIsOnThem(GameTestHelper helper) throws CommandSyntaxException {
+        ItemStack arrows = fromMinecraft1_20(helper, "{id: 'minecraft:tipped_arrow', Count: 16b, tag: {CustomPotionEffects: [{Id: 16, Duration: 1200}]}}");
+        helper.assertTrue(arrows.is(Items.TIPPED_ARROW) && arrows.getCount() == 16, "expected 16 arrows, found " + arrows);
+        helper.assertTrue(arrows.get(DataComponents.POTION_CONTENTS).customEffects().getFirst().is(MobEffects.NIGHT_VISION), "the arrows should keep their effect");
+        ItemStack meal = fromMinecraft1_20(helper, "{id: 'hostsdelight:leftover_hash', Count: 3b, tag: {'hostsdelight:silk_wrapped': 1b}}");
+        helper.assertTrue(meal.is(ModItems.LEFTOVER_HASH.get()) && meal.getCount() == 3 && meal.getMaxStackSize() == 64, "expected 3 wrapped meals, found " + meal);
+        helper.assertFalse(meal.has(DataComponents.CUSTOM_DATA), "nothing else should be left of the note");
+        helper.succeed();
+    }
+
+    private static ItemStack fromMinecraft1_20(GameTestHelper helper, String dish) throws CommandSyntaxException {
+        CompoundTag table = TagParser.parseTag("{id: 'hostsdelight:supper_table', x: 0, y: 0, z: 0, Dish: " + dish + "}");
+        Dynamic<Tag> updated = DataFixers.getDataFixer().update(References.BLOCK_ENTITY, new Dynamic<>(NbtOps.INSTANCE, table), 3465,
+                SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        helper.setBlock(SPOT, ModBlocks.SUPPER_TABLE.get());
+        SupperTableBlockEntity entity = helper.getBlockEntity(SPOT);
+        entity.loadWithComponents((CompoundTag) updated.getValue(), helper.getLevel().registryAccess());
+        return entity.getDish();
     }
 
     /** Where the loader has data maps of its own, the reader for those that do not should still agree with them. */
