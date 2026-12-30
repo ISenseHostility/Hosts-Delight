@@ -35,7 +35,7 @@
 <a name="features"></a>
 <img src="branding/headers/features.gif" alt="Features" width="100%">
 
-- **🕯️ Dinner parties for monsters:** Supper Tables, Dining Chairs, a Candelabra and a Dinner Bell are all it takes. Tables join up, chairs turn to the table by themselves, and both come in all eleven vanilla woods.
+- **🕯️ Dinner parties for monsters:** Supper Tables, Dining Chairs, a Candelabra and a Dinner Bell are all it takes. Tables join up, chairs turn to the table by themselves, and both come in every vanilla wood.
 - **🧟 Eight guests, eight tastes:** every kind of mob has dishes it loves, dishes it takes as an insult, and a gift of its own. Food tooltips tell you who likes what.
 - **🤝 A truce by candlelight:** nobody goes after anyone near the candles while dinner is on. Be a bad host and it ends badly.
 - **📖 Regulars:** guests who keep coming back get a name and a napkin, leave twice as much, and never turn on you. The Guestbook keeps track.
@@ -261,6 +261,9 @@ No. The book only shows what the world remembers, so craft a new one.
 **Can I add it to an existing world?**<br>
 Yes. Wild duskbells only grow in newly explored chunks, but zombies bring seeds too.
 
+**Can I take my world to a newer Minecraft?**<br>
+Yes. Guestbooks, regulars, tables and the food on them come along from 1.20.1 to 1.21.1, and from both to 26.x. Only a dish that a witch bewitched on 1.20.1 loses what she put in. Make a backup first, as you always should. If you went to 26.x with version 0.5.0 and lost your Guestbook, it comes back too.
+
 <a name="building"></a>
 <img src="branding/headers/building.gif" alt="Building from source" width="100%">
 
@@ -275,6 +278,8 @@ You need Java 21 for this branch, and Java 25 for [`26.x`](https://github.com/IS
 | `./gradlew :fabric:build` or `:neoforge:build` | Builds one loader, into its `build/libs` |
 | `./gradlew :fabric:runClient` | Starts the game with Farmer's Delight and the mod |
 | `./gradlew :fabric:runGameTestServer` | Plays out the automated dinners in `common/src/gametest` |
+| `python3 tools/test_jars.py --accept-eula` | Tests the finished jars of all branches on real servers. Put them in `build/release` first |
+| `python3 tools/client_test.py` | Plays through the whole mod in the real game, on every version and loader |
 
 **Branches:** [`main`](https://github.com/ISenseHostility/Hosts-Delight/tree/main) builds Minecraft 1.21.1 for Fabric and NeoForge, [`1.20.1`](https://github.com/ISenseHostility/Hosts-Delight/tree/1.20.1) builds Fabric and Forge, and [`26.x`](https://github.com/ISenseHostility/Hosts-Delight/tree/26.x) builds every 26 version for Fabric and NeoForge.
 

@@ -1,3 +1,16 @@
+## 0.6.0
+
+- 🔁 **The server and the players have to update together** on 26.x, because there are new blocks.
+- 📖 **Your Guestbook comes along to 26.x:** worlds from 1.20.1 and 1.21.1 keep every name, visit and regular. If you already lost yours by going to 26.x, it comes back, and whoever you met since then stays in it. (26.x)
+- 🍽️ **So does your dinner:** what lies on a Supper Table survives the way to a newer Minecraft. Stacks of gifts used to shrink to one, and dipped arrows and bewitched dishes lost their effect. (1.21.1 and 26.x)
+- 🕸️ Meals wrapped in silk on 1.20.1 still stack to 64 after the world goes to a newer Minecraft. (1.21.1 and 26.x)
+- 🪑 **Supper Tables and Dining Chairs in pale oak** (26.x) **and poplar** (26.3 and 26.4). Pale oak and poplar planks used to make oak furniture.
+- 🕯️ Guests walk around the Candelabra. One who came from the wrong side used to get stuck behind it, and never made it to the table.
+- 🌙 Duskbells now keep dry farmland from turning to dirt, like other crops do. They used to pop out of the ground. (Fabric, and NeoForge 1.21.1 and 26.x)
+- 👻 Big phantoms are still big when they come back for another dinner. (26.x)
+
+## 0.5.0
+
 **First public release**, for Fabric, Forge and NeoForge.
 
 - 🕯️ **Dinner parties for monsters.** Set Supper Tables with food, light the Candelabra, ring the Dinner Bell after dark, and mobs that like what's on the table come and sit down.
