@@ -3,5 +3,10 @@
     "status": "published",
     "commits": {"main": "86dd32e", "1.20.1": "a578db0", "26.x": "323c58a"},
     "runs": [52537090351]
+  },
+  "0.6.0": {
+    "status": "publishing",
+    "commits": {"main": "7044d8d", "1.20.1": "2ff64ea", "26.x": "b296c60"},
+    "runs": []
   }
 }
