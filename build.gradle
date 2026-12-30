@@ -100,6 +100,7 @@ subprojects {
             apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
             // Checks everything, and prints what would be sent, without uploading
             debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+            doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
 
             def projectId = System.getenv('CURSEFORGE_PROJECT_ID') ?: findProperty('curseforge_project_id') ?: 0
             def file = upload(projectId, tasks.named(forge ? 'reobfJar' : 'remapJar').flatMap { it.archiveFile })

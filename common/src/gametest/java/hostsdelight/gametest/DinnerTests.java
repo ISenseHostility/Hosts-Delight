@@ -208,6 +208,18 @@ public class DinnerTests {
         helper.succeedWhen(() -> helper.assertTrue(table(helper, table).getDish().is(Items.TIPPED_ARROW), "the skeleton should have eaten"));
     }
 
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 500)
+    public static void guestsWalkAroundCandles(GameTestHelper helper) {
+        layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
+        // Right in the way of someone who walks straight to the chair, and with an arm towards them: they can't jump over that.
+        for (int z = 8; z <= 14; z++) {
+            helper.setBlock(new BlockPos(7, 2, z), ModBlocks.CANDELABRA.get());
+        }
+        Mob zombie = guest(helper, EntityType.ZOMBIE, CHAIR.west(6));
+        ringSoon(helper);
+        helper.succeedWhen(() -> assertValueEqual(GuestState.of(zombie).phase(), GuestState.Phase.SEATED, "phase"));
+    }
+
     @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 400)
     public static void mobsThatCannotReachTheTableStayHome(GameTestHelper helper) {
         layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
