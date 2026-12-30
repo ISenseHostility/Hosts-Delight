@@ -1,5 +1,6 @@
 package hostsdelight.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import hostsdelight.HostsConfig;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.block.CandelabraBlockEntity;
@@ -14,6 +15,9 @@ import hostsdelight.network.OpenGuestbookPayload;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import io.netty.buffer.Unpooled;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -23,7 +27,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -35,6 +41,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -392,6 +399,71 @@ public class RegularTests {
         OpenGuestbookPayload received = OpenGuestbookPayload.STREAM_CODEC.decode(buffer);
         same(helper, book, received.book(), "sending");
         helper.assertValueEqual(received.visitsToBecomeRegular(), 3, "visits needed");
+        helper.succeed();
+    }
+
+    /** Before Minecraft 26, the books were in a file with another name. Somebody may have started a new one before the old ones came along. */
+    @GameTest(template = ARENA, batch = REGULARS)
+    public static void booksFromEarlierVersionsComeAlong(GameTestHelper helper) throws CommandSyntaxException, IOException {
+        UUID host = UUID.randomUUID();
+        CompoundTag file = TagParser.parseCompoundFully("""
+                {DataVersion: 3955, data: {books: {'%s': {
+                    pages: {phantom: {visits: 5, enjoyed: ['hostsdelight:lullaby_tea'], insults: ['minecraft:cod']}, warden: {visits: 1, enjoyed: [], insults: []}},
+                    guests: [{id: [I; 1, 2, 3, 4], type: 'minecraft:phantom', home: 'minecraft:overworld', looks: {Size: 3}, visits: 5, last_night: 9L, settled: 0b,
+                        dishes: {'hostsdelight:lullaby_tea': 5}, regular: {name: 'Zephyr', napkin: 'light_blue'}}]}}}}""".formatted(host));
+        Path old = Files.createTempFile("guestbooks", ".dat");
+        NbtIo.writeCompressed(file, old);
+
+        Guestbooks books = new Guestbooks();
+        Mob witch = wild(helper, Game.WITCH, new BlockPos(5, 2, 5));
+        books.write(host, book -> book.addMeal(witch, BuiltInRegistries.ITEM.getKey(ModItems.SWAMP_GUMBO.get()), 12, 3));
+        for (int time = 0; time < 2; time++) { // The second time, there is nothing left to add.
+            books.addOldBooks(old);
+            Guestbook book = books.read(host);
+            KnownGuest phantom = book.get(new UUID(0x1_00000002L, 0x3_00000004L));
+            helper.assertTrue(phantom != null && phantom.isRegular(), "the regular should be in the book");
+            helper.assertValueEqual(phantom.regular().get(), new KnownGuest.Identity("Zephyr", DyeColor.LIGHT_BLUE), "name and napkin");
+            helper.assertValueEqual(phantom.visits(), 5, "visits");
+            helper.assertValueEqual(phantom.looks().getIntOr("size", 0), 3, "size");
+            helper.assertValueEqual(book.page("phantom").visits(), 5, "visits on the phantom page");
+            helper.assertValueEqual(book.page("phantom").insults(), List.of(Identifier.parse("minecraft:cod")), "insults on the phantom page");
+            helper.assertValueEqual(book.page("warden").visits(), 1, "visits of the Warden");
+            helper.assertTrue(book.get(witch.getUUID()) != null, "whoever came since then should stay in the book");
+            books = Guestbooks.CODEC.parse(NbtOps.INSTANCE, Guestbooks.CODEC.encodeStart(NbtOps.INSTANCE, books).getOrThrow()).getOrThrow();
+        }
+        Files.delete(old);
+        helper.succeed();
+    }
+
+    /** A guest who also came by after the update is still one and the same. */
+    @GameTest(template = ARENA, batch = REGULARS)
+    public static void aGuestInBothBooksIsWrittenDownOnce(GameTestHelper helper) throws CommandSyntaxException, IOException {
+        UUID host = UUID.randomUUID();
+        Mob spider = wild(helper, Game.SPIDER, new BlockPos(5, 2, 5));
+        Identifier bun = BuiltInRegistries.ITEM.getKey(ModItems.STICKY_BUN.get());
+        Guestbook before = new Guestbook();
+        for (int night = 1; night <= 3; night++) {
+            before.addMeal(spider, bun, night, 3);
+        }
+        CompoundTag data = new CompoundTag();
+        CompoundTag oldBooks = new CompoundTag();
+        oldBooks.put(host.toString(), Guestbook.CODEC.encodeStart(NbtOps.INSTANCE, before).getOrThrow());
+        data.put("books", oldBooks);
+        CompoundTag file = new CompoundTag();
+        file.put("data", data);
+        Path old = Files.createTempFile("guestbooks", ".dat");
+        NbtIo.writeCompressed(file, old);
+
+        Guestbooks books = new Guestbooks();
+        books.write(host, book -> book.addMeal(spider, bun, 4, 3));
+        books.addOldBooks(old);
+        Files.delete(old);
+        KnownGuest known = books.read(host).get(spider.getUUID());
+        helper.assertValueEqual(books.read(host).guests().size(), 1, "guests");
+        helper.assertValueEqual(known.visits(), 4, "visits");
+        helper.assertValueEqual(known.lastNight(), 4L, "last night");
+        helper.assertValueEqual(known.dishes().get(bun), 4, "buns");
+        helper.assertValueEqual(known.regular(), before.get(spider.getUUID()).regular(), "name and napkin");
         helper.succeed();
     }
 

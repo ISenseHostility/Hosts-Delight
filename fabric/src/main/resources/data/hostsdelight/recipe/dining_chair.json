@@ -12,18 +12,7 @@
     "P": {
       "fabric:type": "fabric:difference",
       "base": "#minecraft:planks",
-      "subtracted": [
-        "minecraft:spruce_planks",
-        "minecraft:birch_planks",
-        "minecraft:jungle_planks",
-        "minecraft:acacia_planks",
-        "minecraft:dark_oak_planks",
-        "minecraft:mangrove_planks",
-        "minecraft:cherry_planks",
-        "minecraft:bamboo_planks",
-        "minecraft:crimson_planks",
-        "minecraft:warped_planks"
-      ]
+      "subtracted": "#hostsdelight:has_furniture_of_its_own"
     },
     "C": "farmersdelight:canvas"
   },

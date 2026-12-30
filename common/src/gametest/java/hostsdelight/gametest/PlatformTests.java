@@ -1,20 +1,36 @@
 package hostsdelight.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Dynamic;
 import hostsdelight.HostsDelight;
 import hostsdelight.Platform;
+import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.Souvenirs;
 import hostsdelight.registry.ModAttachments;
+import hostsdelight.registry.ModBlocks;
+import hostsdelight.registry.ModComponents;
 import hostsdelight.registry.ModItems;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
@@ -23,14 +39,17 @@ import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
 
 import static hostsdelight.gametest.DinnerTests.ARENA;
 import static hostsdelight.gametest.DinnerTests.floor;
+import static hostsdelight.gametest.DinnerTests.table;
 
 /** The things that reach into the game differently on each mod loader, and that no whole dinner would notice. */
 public class PlatformTests {
@@ -116,6 +135,39 @@ public class PlatformTests {
         helper.assertTrue(tool.test(new ItemStack(vectorwing.farmersdelight.common.registry.ModItems.IRON_KNIFE.get())), "a knife should do");
         helper.assertFalse(tool.test(new ItemStack(Items.STICK)), "a stick should not");
         helper.succeed();
+    }
+
+    /** Worlds from earlier versions write down items in another way, also those on a supper table. */
+    @GameTest(template = ARENA, batch = PLATFORM)
+    public static void platesFromEarlierVersionsKeepWhatIsOnThem(GameTestHelper helper) throws CommandSyntaxException {
+        ItemStack arrows = fromEarlierVersion(helper, 3465, "{id: 'minecraft:tipped_arrow', Count: 16b, tag: {CustomPotionEffects: [{Id: 16, Duration: 1200}]}}");
+        helper.assertTrue(arrows.is(Items.TIPPED_ARROW) && arrows.getCount() == 16, "expected 16 arrows, found " + arrows);
+        helper.assertTrue(arrows.get(DataComponents.POTION_CONTENTS).customEffects().getFirst().is(MobEffects.NIGHT_VISION), "the arrows should keep their effect");
+        ItemStack meal = fromEarlierVersion(helper, 3465, "{id: 'hostsdelight:leftover_hash', Count: 3b, tag: {'hostsdelight:silk_wrapped': 1b}}");
+        helper.assertTrue(meal.is(ModItems.LEFTOVER_HASH.get()) && meal.getCount() == 3 && meal.getMaxStackSize() == 64, "expected 3 wrapped meals, found " + meal);
+        helper.assertFalse(meal.has(DataComponents.CUSTOM_DATA), "nothing else should be left of the note");
+
+        ItemStack bewitched = fromEarlierVersion(helper, 3955, """
+                {id: 'hostsdelight:leftover_hash', count: 1, components: {
+                    'hostsdelight:bewitched': {},
+                    'minecraft:item_name': '{"translate":"item.hostsdelight.bewitched_dish","with":["Hash"]}',
+                    'minecraft:food': {nutrition: 10, saturation: 14.0f, effects: [{effect: {id: 'minecraft:luck', duration: 1800}, probability: 1.0f}]}}}""");
+        helper.assertTrue(bewitched.has(ModComponents.BEWITCHED.get()), "the dish should still be bewitched, found " + bewitched);
+        helper.assertValueEqual(bewitched.getHoverName(), Component.translatable("item.hostsdelight.bewitched_dish", "Hash"), "name");
+        boolean lucky = bewitched.get(DataComponents.CONSUMABLE).onConsumeEffects().stream().anyMatch(effect ->
+                effect instanceof ApplyStatusEffectsConsumeEffect apply && apply.effects().stream().anyMatch(status -> status.is(MobEffects.LUCK)));
+        helper.assertTrue(lucky, "the dish should still have the effect that the witch put in");
+        helper.succeed();
+    }
+
+    private static ItemStack fromEarlierVersion(GameTestHelper helper, int version, String dish) throws CommandSyntaxException {
+        CompoundTag table = TagParser.parseCompoundFully("{id: 'hostsdelight:supper_table', x: 0, y: 0, z: 0, Dish: " + dish + "}");
+        Dynamic<Tag> updated = DataFixers.getDataFixer().update(References.BLOCK_ENTITY, new Dynamic<>(NbtOps.INSTANCE, table), version,
+                SharedConstants.getCurrentVersion().dataVersion().version());
+        helper.setBlock(SPOT, ModBlocks.SUPPER_TABLE.get());
+        SupperTableBlockEntity entity = table(helper, SPOT);
+        entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), (CompoundTag) updated.getValue()));
+        return entity.getDish();
     }
 
     /** Where the loader has data maps of its own, the reader for those that do not should still agree with them. */

@@ -106,6 +106,24 @@ public class DuskbellTests {
                 .thenSucceed();
     }
 
+    /** Nothing but a crop keeps farmland without water from turning to dirt, and dirt from pushing out whatever stood on it. */
+    @GameTest(template = ARENA, batch = DUSKBELLS)
+    public static void dryFarmlandStaysAsItIsUnderDuskbells(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        plant(helper, 1);
+        for (BlockPos soil : List.of(PLANT.below(), PLANT.below().east(2))) {
+            BlockPos pos = helper.absolutePos(soil);
+            helper.setBlock(soil, Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 0));
+            for (int i = 0; i < 10; i++) {
+                level.getBlockState(pos).randomTick(level, pos, level.getRandom());
+            }
+        }
+        helper.assertBlockPresent(Blocks.DIRT, PLANT.below().east(2));
+        helper.assertBlockPresent(Blocks.FARMLAND, PLANT.below());
+        helper.assertBlockPresent(ModBlocks.DUSKBELLS.get(), PLANT);
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA, batch = DUSKBELLS, timeoutTicks = 300, skyAccess = true)
     public static void pickingLeavesThePlantToGrowBack(GameTestHelper helper) {
         plant(helper, 5);

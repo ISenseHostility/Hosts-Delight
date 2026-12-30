@@ -113,6 +113,15 @@ public final class Guestbook {
         return true;
     }
 
+    /** This book with an earlier one of the same host in front of it. */
+    Guestbook continuing(Guestbook earlier) {
+        Guestbook both = new Guestbook(earlier.pages, List.copyOf(earlier.guests.values()));
+        pages.forEach((kind, page) -> both.pages.merge(kind, page, Page::and));
+        guests.forEach((id, guest) -> both.guests.merge(id, guest, KnownGuest::and));
+        both.forgetStrangers();
+        return both;
+    }
+
     private void forgetStrangers() {
         List<KnownGuest> strangers = guests.values().stream().filter(guest -> !guest.isRegular()).sorted(Comparator.comparingLong(KnownGuest::lastNight)).toList();
         for (int i = 0; i < strangers.size() - MOST_STRANGERS; i++) {
@@ -176,6 +185,17 @@ public final class Guestbook {
 
         Page insultedBy(Identifier dish) {
             return new Page(visits, enjoyed, with(insults, dish));
+        }
+
+        Page and(Page later) {
+            Page both = new Page(visits + later.visits, enjoyed, insults);
+            for (Identifier dish : later.enjoyed) {
+                both = both.enjoying(dish);
+            }
+            for (Identifier dish : later.insults) {
+                both = both.insultedBy(dish);
+            }
+            return both;
         }
 
         private static List<Identifier> with(List<Identifier> dishes, Identifier dish) {

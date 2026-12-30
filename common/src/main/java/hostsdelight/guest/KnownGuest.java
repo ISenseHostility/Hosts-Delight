@@ -10,6 +10,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -31,13 +32,13 @@ import net.minecraft.world.level.Level;
  */
 public record KnownGuest(UUID id, EntityType<?> type, ResourceKey<Level> home, CompoundTag looks, int visits, long lastNight, boolean settled,
                          Map<Identifier, Integer> dishes, Optional<Identity> regular) {
-    private static final String[] LOOKS = {"IsBaby", "powered", "Size"};
+    private static final String[] LOOKS = {"IsBaby", "powered", "size"};
 
     public static final Codec<KnownGuest> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(KnownGuest::id),
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("type").forGetter(KnownGuest::type),
             ResourceKey.codec(Registries.DIMENSION).fieldOf("home").forGetter(KnownGuest::home),
-            CompoundTag.CODEC.fieldOf("looks").forGetter(KnownGuest::looks),
+            CompoundTag.CODEC.xmap(KnownGuest::updateLooks, looks -> looks).fieldOf("looks").forGetter(KnownGuest::looks),
             Codec.INT.fieldOf("visits").forGetter(KnownGuest::visits),
             Codec.LONG.fieldOf("last_night").forGetter(KnownGuest::lastNight),
             Codec.BOOL.fieldOf("settled").forGetter(KnownGuest::settled),
@@ -54,6 +55,25 @@ public record KnownGuest(UUID id, EntityType<?> type, ResourceKey<Level> home, C
             }
         }
         return new KnownGuest(mob.getUUID(), mob.getType(), mob.level().dimension(), looks, 0, -1L, false, Map.of(), Optional.empty());
+    }
+
+    /** Before Minecraft 1.21.5, phantoms wrote their size with a capital. */
+    private static CompoundTag updateLooks(CompoundTag looks) {
+        Tag size = looks.get("Size");
+        if (size == null) {
+            return looks;
+        }
+        CompoundTag updated = looks.copy();
+        updated.remove("Size");
+        updated.put("size", size);
+        return updated;
+    }
+
+    /** The same guest, with what it did later on added to it. */
+    KnownGuest and(KnownGuest later) {
+        Map<Identifier, Integer> eaten = new HashMap<>(dishes);
+        later.dishes.forEach((dish, times) -> eaten.merge(dish, times, Integer::sum));
+        return new KnownGuest(id, type, later.home, looks, visits + later.visits, later.lastNight, later.settled, Map.copyOf(eaten), regular.or(() -> later.regular));
     }
 
     /** Several meals in one night still make one visit. */

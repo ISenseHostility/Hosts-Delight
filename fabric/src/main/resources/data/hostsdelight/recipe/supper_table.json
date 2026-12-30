@@ -12,34 +12,12 @@
     "S": {
       "fabric:type": "fabric:difference",
       "base": "#minecraft:wooden_slabs",
-      "subtracted": [
-        "minecraft:spruce_slab",
-        "minecraft:birch_slab",
-        "minecraft:jungle_slab",
-        "minecraft:acacia_slab",
-        "minecraft:dark_oak_slab",
-        "minecraft:mangrove_slab",
-        "minecraft:cherry_slab",
-        "minecraft:bamboo_slab",
-        "minecraft:crimson_slab",
-        "minecraft:warped_slab"
-      ]
+      "subtracted": "#hostsdelight:has_furniture_of_its_own"
     },
     "F": {
       "fabric:type": "fabric:difference",
       "base": "#minecraft:wooden_fences",
-      "subtracted": [
-        "minecraft:spruce_fence",
-        "minecraft:birch_fence",
-        "minecraft:jungle_fence",
-        "minecraft:acacia_fence",
-        "minecraft:dark_oak_fence",
-        "minecraft:mangrove_fence",
-        "minecraft:cherry_fence",
-        "minecraft:bamboo_fence",
-        "minecraft:crimson_fence",
-        "minecraft:warped_fence"
-      ]
+      "subtracted": "#hostsdelight:has_furniture_of_its_own"
     }
   },
   "result": {

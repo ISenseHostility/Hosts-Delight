@@ -7,13 +7,22 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.PushReaction;
+import org.jspecify.annotations.Nullable;
 
 /** What works in another way since Minecraft 26.3. */
 public final class Vanilla {
     public static final PushReaction POPPED_BY_PISTONS = PushReaction.DESTROY;
+
+    /** Poplars only grow since Minecraft 26.3. */
+    @Nullable
+    public static final WoodType POPLAR = null;
+    @Nullable
+    public static final Block POPLAR_PLANKS = null;
 
     /** All positions in a box, the closest ones first. */
     public static Iterable<BlockPos> around(BlockPos center, int reach, int height) {

@@ -1,14 +1,22 @@
 package hostsdelight.guest;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -20,21 +28,58 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /** Every host's {@link Guestbook}, saved with the world. */
 public final class Guestbooks extends SavedData {
-    public static final Codec<Guestbooks> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Guestbook.CODEC).fieldOf("books").codec().xmap(Guestbooks::new, saved -> saved.books);
-    private static final SavedDataType<Guestbooks> TYPE = new SavedDataType<>(HostsDelight.id("guestbooks"), () -> new Guestbooks(Map.of()), CODEC, null);
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Codec<Map<UUID, Guestbook>> BOOKS = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Guestbook.CODEC);
+    public static final Codec<Guestbooks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            BOOKS.fieldOf("books").forGetter(saved -> saved.books),
+            Codec.BOOL.optionalFieldOf("has_old_books", false).forGetter(saved -> saved.hasOldBooks)
+    ).apply(instance, Guestbooks::new));
+    private static final SavedDataType<Guestbooks> TYPE = new SavedDataType<>(HostsDelight.id("guestbooks"), Guestbooks::new, CODEC, null);
+    /** Where the guestbooks of a world were before Minecraft 26. */
+    private static final String OLD_FILE = "data/hostsdelight_guestbooks.dat";
 
     private final Map<UUID, Guestbook> books = new HashMap<>();
+    /** Whether the books from {@link #OLD_FILE} are among these. That file stays where it is. */
+    private boolean hasOldBooks;
+    private boolean lookedForOldBooks;
 
-    private Guestbooks(Map<UUID, Guestbook> books) {
+    public Guestbooks() {
+    }
+
+    private Guestbooks(Map<UUID, Guestbook> books, boolean hasOldBooks) {
         this.books.putAll(books);
+        this.hasOldBooks = hasOldBooks;
     }
 
     public static Guestbooks of(MinecraftServer server) {
-        return server.getDataStorage().computeIfAbsent(TYPE);
+        Guestbooks all = server.getDataStorage().computeIfAbsent(TYPE);
+        if (!all.lookedForOldBooks) {
+            all.lookedForOldBooks = true;
+            all.addOldBooks(server.getWorldPath(LevelResource.ROOT).resolve(OLD_FILE));
+        }
+        return all;
+    }
+
+    /** Takes over the guestbooks of a world from Minecraft 1.20.1 or 1.21.1. Whatever has been written since then is kept too. */
+    public void addOldBooks(Path file) {
+        if (hasOldBooks || !Files.exists(file)) {
+            return;
+        }
+        try {
+            CompoundTag saved = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data").getCompoundOrEmpty("books");
+            BOOKS.parse(NbtOps.INSTANCE, saved).resultOrPartial(problem -> LOGGER.error("Could not read all guestbooks in {}: {}", file, problem))
+                    .ifPresent(old -> old.forEach((host, book) -> books.merge(host, book, (now, before) -> now.continuing(before))));
+            hasOldBooks = true;
+            setDirty();
+        } catch (Exception exception) {
+            LOGGER.error("Could not read the guestbooks in {}", file, exception);
+        }
     }
 
     /** The guestbook of a host, to read. It is empty if they never had anyone over. */

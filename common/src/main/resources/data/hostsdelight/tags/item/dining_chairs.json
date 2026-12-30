@@ -8,6 +8,8 @@
     "hostsdelight:dark_oak_dining_chair",
     "hostsdelight:mangrove_dining_chair",
     "hostsdelight:cherry_dining_chair",
+    "hostsdelight:pale_oak_dining_chair",
+    { "id": "hostsdelight:poplar_dining_chair", "required": false },
     "hostsdelight:bamboo_dining_chair",
     "hostsdelight:crimson_dining_chair",
     "hostsdelight:warped_dining_chair"

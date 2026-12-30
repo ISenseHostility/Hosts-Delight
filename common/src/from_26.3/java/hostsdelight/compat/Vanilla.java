@@ -8,14 +8,20 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.PushReaction;
 
 /** What works in another way since Minecraft 26.3. */
 public final class Vanilla {
     public static final PushReaction POPPED_BY_PISTONS = PushReaction.POPPED;
+
+    public static final WoodType POPLAR = WoodType.POPLAR;
+    public static final Block POPLAR_PLANKS = Blocks.POPLAR_PLANKS;
 
     /** All positions in a box, the closest ones first. */
     public static Iterable<BlockPos> around(BlockPos center, int reach, int height) {

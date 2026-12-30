@@ -47,7 +47,7 @@ public class WoodTests {
     @GameTest(template = ARENA, batch = WOODS)
     public static void everyWoodMakesItsOwnFurniture(GameTestHelper helper) {
         ItemStack canvas = new ItemStack(vectorwing.farmersdelight.common.registry.ModItems.CANVAS.get()), stick = new ItemStack(Items.STICK), none = ItemStack.EMPTY;
-        for (Wood wood : Wood.values()) {
+        for (Wood wood : Wood.ALL) {
             ItemStack slab = part(wood, "slab"), fence = part(wood, "fence"), planks = part(wood, "planks");
             ItemStack tables = craft(helper, none, canvas, none, slab, slab, slab, fence, none, fence);
             helper.assertTrue(tables.is(ModItems.SUPPER_TABLES.get(wood).get()) && tables.getCount() == 3, wood + " slabs made " + tables);
@@ -64,6 +64,14 @@ public class WoodTests {
         helper.succeed();
     }
 
+    /** Every kind of planks in the game, so that a new one can't be forgotten again. */
+    @GameTest(template = ARENA, batch = WOODS)
+    public static void everyWoodOfTheGameIsHere(GameTestHelper helper) {
+        List<String> planks = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals("minecraft") && id.getPath().endsWith("_planks")).map(Identifier::getPath).sorted().toList();
+        helper.assertValueEqual(Wood.ALL.stream().map(wood -> wood.name().toLowerCase(Locale.ROOT) + "_planks").sorted().toList(), planks, "woods");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA, batch = WOODS)
     public static void oakKeepsTheNameItHadBeforeOtherWoods(GameTestHelper helper) {
         helper.assertValueEqual(BuiltInRegistries.BLOCK.getKey(ModBlocks.SUPPER_TABLES.get(Wood.OAK).get()), HostsDelight.id("supper_table"), "oak table");
@@ -75,7 +83,7 @@ public class WoodTests {
     @GameTest(template = ARENA, batch = WOODS, timeoutTicks = 1600)
     public static void guestsSitDownAtEveryWood(GameTestHelper helper) {
         floor(helper);
-        Wood[] woods = Wood.values();
+        Wood[] woods = Wood.ALL.toArray(Wood[]::new);
         // Two rows, as the candlelight does not reach the ends of a single one.
         for (int i = 0; i < woods.length; i++) {
             BlockPos table = place(i);
@@ -86,7 +94,7 @@ public class WoodTests {
         }
         for (int i = 0; i < woods.length; i++) {
             helper.assertBlockProperty(place(i), SupperTableBlock.WEST, i != 0 && i != 6);
-            helper.assertBlockProperty(place(i), SupperTableBlock.EAST, i != 5 && i != 10);
+            helper.assertBlockProperty(place(i), SupperTableBlock.EAST, i != 5 && i != woods.length - 1);
         }
         helper.setBlock(new BlockPos(10, 2, 10), ModBlocks.CANDELABRA.get().defaultBlockState().setValue(CandelabraBlock.LIT, true));
         helper.setBlock(new BlockPos(13, 2, 10), ModBlocks.DINNER_BELL.get());

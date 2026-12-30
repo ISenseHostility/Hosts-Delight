@@ -5,12 +5,14 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "FarmBlockMixin",
+    "ItemStackDataMixin",
     "LivingEntityMixin",
     "MinecraftServerMixin",
     "MobMixin",
     "PhantomAccessor",
     "ServerLevelMixin",
     "StartAttackingMixin",
+    "V1460Mixin",
     "WardenMixin"
   ],
   "injectors": {

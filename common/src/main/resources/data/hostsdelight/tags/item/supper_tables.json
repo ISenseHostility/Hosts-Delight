@@ -8,6 +8,8 @@
     "hostsdelight:dark_oak_supper_table",
     "hostsdelight:mangrove_supper_table",
     "hostsdelight:cherry_supper_table",
+    "hostsdelight:pale_oak_supper_table",
+    { "id": "hostsdelight:poplar_supper_table", "required": false },
     "hostsdelight:bamboo_supper_table",
     "hostsdelight:crimson_supper_table",
     "hostsdelight:warped_supper_table"
