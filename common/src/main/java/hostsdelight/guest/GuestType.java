@@ -28,9 +28,9 @@ import org.jspecify.annotations.Nullable;
  */
 public enum GuestType {
     ZOMBIE("Mortimer Gladys Barnaby Edith Rupert Agnes Cuthbert Mildred Norbert Prudence Ambrose Winifred",
-            "zombie", "husk"),
+            "zombie", "husk", "frostbite"),
     SKELETON("Ossian Tibia Humphrey Clavicle Marrow Femke Rattles Calder Sternum Ulna Yorick Patella",
-            "skeleton", "stray", "bogged"),
+            "skeleton", "stray", "bogged", "parched"),
     CREEPER("Fizz Fuse Sizzle Basil Ember Hiss Moss Crackle Pip Sprig Boomer Fern",
             "creeper"),
     SPIDER("Dewdrop Lacey Octavia Weaver Skitter Bobbin Thimble Silky Webster Charity Knit Tangle",
@@ -50,9 +50,11 @@ public enum GuestType {
     private final TagKey<Item> likes;
     private final TagKey<Item> hates;
 
+    /** @param mobs their ids. Not every version of the game has all of them, and for one that it lacks it would answer with a pig. */
     GuestType(String names, String... mobs) {
         this.names = List.of(names.split(" "));
-        this.mobs = Arrays.stream(mobs).<EntityType<?>>map(mob -> BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(mob))).collect(Collectors.toUnmodifiableSet());
+        this.mobs = Arrays.stream(mobs).map(Identifier::withDefaultNamespace).filter(BuiltInRegistries.ENTITY_TYPE::containsKey)
+                .<EntityType<?>>map(BuiltInRegistries.ENTITY_TYPE::getValue).collect(Collectors.toUnmodifiableSet());
         this.likes = ModTags.item("guest_likes/" + id());
         this.hates = ModTags.item("guest_hates/" + id());
     }

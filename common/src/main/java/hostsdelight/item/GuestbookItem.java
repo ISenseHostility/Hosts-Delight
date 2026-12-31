@@ -2,6 +2,7 @@ package hostsdelight.item;
 
 import hostsdelight.HostsConfig;
 import hostsdelight.guest.Guestbooks;
+import hostsdelight.guest.Milestones;
 import hostsdelight.network.OpenGuestbookPayload;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -26,6 +27,7 @@ public class GuestbookItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer reader) {
+            Milestones.check(reader);
             OpenGuestbookPayload payload = new OpenGuestbookPayload(Guestbooks.of(reader.level().getServer()).read(reader.getUUID()), HostsConfig.VISITS_TO_BECOME_REGULAR.get());
             reader.connection.send(new ClientboundCustomPayloadPacket(payload));
         }

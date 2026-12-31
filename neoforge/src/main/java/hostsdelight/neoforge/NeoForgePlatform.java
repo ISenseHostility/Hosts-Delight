@@ -26,8 +26,12 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -54,7 +58,7 @@ public class NeoForgePlatform implements Platform {
     @Override
     public <T> Attachment<T> attachment(String name, Codec<T> codec, T fallback, boolean keptOnDeath) {
         Supplier<AttachmentType<T>> type = register(NeoForgeRegistries.ATTACHMENT_TYPES, name, () -> {
-            AttachmentType.Builder<T> builder = AttachmentType.builder(() -> fallback).serialize(asMap(codec), value -> !value.equals(fallback));
+            AttachmentType.Builder<T> builder = AttachmentType.builder(() -> fallback).serialize(new Serializer<>(asMap(codec), fallback));
             return (keptOnDeath ? builder.copyOnDeath() : builder).build();
         });
         return new Attachment<>() {
@@ -102,6 +106,26 @@ public class NeoForgePlatform implements Platform {
 
     private static <T> MapCodec<T> asMap(Codec<T> codec) {
         return codec instanceof MapCodec.MapCodecCodec<T> map ? map.codec() : codec.fieldOf("value");
+    }
+
+    /**
+     * Before Minecraft 26, NeoForge wrote numbers down as they are. Now it only passes on what is in a compound, so from the night of
+     * the last Warden in such a world nothing is left to read. That is no reason for an error: it just counts as a new night.
+     */
+    private record Serializer<T>(MapCodec<T> codec, T fallback) implements IAttachmentSerializer<T> {
+        @Override
+        public T read(IAttachmentHolder holder, ValueInput input) {
+            return input.read(codec).orElse(fallback);
+        }
+
+        @Override
+        public boolean write(T value, ValueOutput output) {
+            if (value.equals(fallback)) {
+                return false;
+            }
+            output.store(codec, value);
+            return true;
+        }
     }
 
     /** Only here to reach the growing speed of crops, which the game keeps to itself. */

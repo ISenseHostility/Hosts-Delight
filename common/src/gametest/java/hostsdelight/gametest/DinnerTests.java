@@ -9,12 +9,14 @@ import hostsdelight.block.SupperTableBlockEntity;
 import hostsdelight.block.Wood;
 import hostsdelight.guest.Dinners;
 import hostsdelight.guest.GuestState;
+import hostsdelight.guest.GuestType;
 import hostsdelight.guest.RingResult;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -171,6 +173,36 @@ public class DinnerTests {
             helper.assertTrue(arrows.is(Items.TIPPED_ARROW) && arrows.getCount() == 8, "expected 8 tipped arrows, found " + arrows);
             var effect = arrows.get(DataComponents.POTION_CONTENTS).customEffects().getFirst();
             helper.assertTrue(effect.is(MobEffects.WITHER) && effect.getDuration() == 160, "expected 8 seconds of wither, found " + effect);
+        });
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
+    public static void theParchedEatsLikeASkeleton(GameTestHelper helper) {
+        layTable(helper, new ItemStack(ModItems.MOONMILK_CHOWDER.get()));
+        Mob parched = guest(helper, Game.mob("parched"), CORNER);
+        ringSoon(helper);
+        helper.succeedWhen(() -> {
+            ItemStack arrows = table(helper, TABLE).getDish();
+            helper.assertTrue(arrows.is(Items.TIPPED_ARROW) && arrows.getCount() == 8, "expected 8 tipped arrows, found " + arrows);
+            helper.assertFalse(parched.isPassenger(), "the guest should have stood up");
+        });
+    }
+
+    /** Only in Minecraft 26.4 and newer. Before that, there should not be anybody else at the table in its place. */
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
+    public static void theFrostbiteEatsLikeAZombie(GameTestHelper helper) {
+        helper.assertTrue(GuestType.of(Game.mob("pig")) == null, "pigs should not come to dinner");
+        if (!Game.hasMob("frostbite")) {
+            helper.succeed();
+            return;
+        }
+        layTable(helper, new ItemStack(Items.RABBIT_STEW));
+        Mob frostbite = guest(helper, Game.mob("frostbite"), CORNER);
+        ringSoon(helper);
+        helper.succeedWhen(() -> {
+            ItemStack gift = table(helper, TABLE).getDish();
+            helper.assertTrue(!gift.isEmpty() && !gift.is(Items.RABBIT_STEW) && !gift.is(Items.BOWL), "a gift should be on the plate, found " + gift);
+            helper.assertTrue(GuestState.of(frostbite).calmUntil() > helper.getLevel().getGameTime(), "a fed guest should stay calm");
         });
     }
 
@@ -554,6 +586,16 @@ public class DinnerTests {
     static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         helper.useBlock(pos, player);
+    }
+
+    /** Whether a host has this part of one of our advancements. */
+    static boolean achieved(ServerPlayer host, String advancement, String criterion) {
+        AdvancementHolder holder = host.level().getServer().getAdvancements().get(HostsDelight.id("host/" + advancement));
+        return holder != null && host.getAdvancements().getOrStartProgress(holder).getCriterion(criterion).isDone();
+    }
+
+    static void leave(ServerPlayer player) {
+        player.level().getServer().getPlayerList().remove(player);
     }
 
     /** Does what the game does with this packet on the side of the players. */

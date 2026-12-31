@@ -49,6 +49,15 @@ final class Game {
         return (EntityType<T>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(name));
     }
 
+    /** For mobs that not every version has. See {@link #hasMob}. */
+    static EntityType<Mob> mob(String name) {
+        return type(name);
+    }
+
+    static boolean hasMob(String name) {
+        return BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.withDefaultNamespace(name));
+    }
+
     /** Coloured things are no longer constants of their own from 26.2 on. */
     static BlockItem item(String name) {
         return (BlockItem) BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(name));
