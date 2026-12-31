@@ -37,6 +37,8 @@ TOGETHER = ["fabric-1.20.1", "fabric-1.21.1", f"fabric-{NEWEST[-1]}"]
 Y = -60  # The first free layer of a flat world
 WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped"]
 NEW_WOODS = {"pale_oak": "26.1", "poplar": "26.3"}
+# Guests that came with a later Minecraft, a dish they like, and their gift
+NEW_KIN = [("parched", "26.1", "moonmilk_chowder", r"minecraft:tipped_arrow"), ("frostbite", "26.4", "leftover_hash", r"id: ")]
 # A dish that each guest likes, and the gift from the README. Neighbours at the table do not quarrel in this order.
 GUESTS = [
     ("skeleton", "moonmilk_chowder", r"minecraft:tipped_arrow"),
@@ -372,6 +374,11 @@ class Test:
         self.game, self.report, self.check = game, report, report.check
         self.woods = [*WOODS, *(wood for wood, since in NEW_WOODS.items() if not before(game.mc, since) and self.has(f"{wood}_supper_table"))]
 
+    @property
+    def lacks_kin(self):
+        """Releases before 0.7.0 did not know them."""
+        return "parched" not in (self.game.project / "common/src/main/java" / MOD / "guest/GuestType.java").read_text()
+
     def has(self, block):
         return any((self.game.project / "common/src").rglob(f"blockstates/{block}.json"))
 
@@ -580,6 +587,56 @@ class Test:
             game.shot(f"book-{pages:02}")
         self.check("the Guestbook has pages to turn", pages > 3, pages)
         game.ask("close")
+
+    def achieved(self, name, criterion=None, player=None):
+        """Whether the player has an advancement for hosts, or one part of it."""
+        wanted = "true" if criterion is None else f"{{{criterion}=true}}"
+        who = f"@a[name={player}," if player else "@s["
+        return self.game.test(f"entity {who}advancements={{{MOD}:host/{name}={wanted}}}]")
+
+    def kin_part(self):
+        """The guests that not every version has eat what others of their kind eat."""
+        game, x, z = self.game, 0, 470
+        for kind, since, dish, gift in NEW_KIN:
+            if before(game.mc, since) or self.lacks_kin:
+                continue
+            self.clean()
+            self.floor(x, z, 18)
+            self.table_for(x, z, [dish, dish])  # A regular with the same taste may come first
+            self.summon(kind, x + 1, z + 10)
+            self.ring(x, z)
+            game.run("gamemode creative @s")
+            game.stand(x + 0.5, z - 3.5, look=(x + 0.5, Y + 0.8, z + 1))
+            seated = game.until(lambda: self.sits(kind), 60)
+            game.shot(f"kin-{kind}")
+            self.check(f"the {kind} comes and sits down", seated)
+            place = next((i for i in (0, 1) if game.test(f"entity @e[type={MOD}:seat,x={x + i},y={Y},z={z + 1},dx=0,dy=1,dz=0]")
+                          and any("Test passed" in line for line in game.run(f"execute as @e[type=minecraft:{kind},x={x + i},y={Y - 1},z={z + 1},dx=0,dy=2,dz=0] if entity @s"))), 0)
+            left = game.until(lambda: game.dish(x + place, z) and f'"{MOD}:{dish}"' not in game.dish(x + place, z), 60)
+            self.check(f"the {kind} leaves a gift", left and re.search(gift, game.dish(x + place, z)), game.dish(x + place, z))
+            game.run("gamemode survival @s")
+
+    def advancements_part(self):
+        """What the parts before this one should have earned, and how it looks."""
+        game = self.game
+        if not (game.project / "common/src/main/java" / MOD / "guest/Milestones.java").exists():
+            return
+        self.clean()
+        for name, why in (("first_dinner", "a guest ate"), ("first_regular", "a guest came on three nights"), ("every_guest", "every kind of guest ate, the Warden too"),
+                          ("silent_feast", "the Warden heard nothing")):
+            self.check(f"the advancement {name} is there after {why}", self.achieved(name))
+        game.hold(f"{MOD}:dinner_bell")
+        self.check("a Dinner Bell opens the tab", game.until(lambda: self.achieved("root"), 5))
+        # Without the tabs of others, ours is the one that opens. In the middle of it is the first dinner.
+        game.run("clear @s", *(f"advancement revoke @s from {root}" for root in ("farmersdelight:main/root", *(f"minecraft:{tab}/root" for tab in ("story", "nether", "end", "adventure", "husbandry")))))
+        time.sleep(12)  # Until the messages about them are gone
+        game.key("key.keyboard.l")
+        if self.check("the advancements open", game.until(lambda: "Advancements" in game.state()["screen"], 10)):
+            state = game.state()
+            for name, (dx, dy) in {"tab": (0, 0), "regular": (28, -27), "every-guest": (28, 0), "feast": (28, 27)}.items():
+                game.mouse(state["width"] / 2 + dx, state["height"] / 2 + 4 + dy)
+                game.shot(f"advancements-{name}")
+            game.ask("close")
 
     def truce_part(self):
         """Candles that go out, an insult, and a blow each end the truce."""
@@ -955,6 +1012,9 @@ class Test:
             game.key("key.mouse.right")
             game.until(lambda: "Guestbook" in game.state()["screen"], 10)
             game.shot(f"old-{name}-book")
+            self.check(f"world of {name}: opening the Guestbook gives the advancements for what is in it",
+                       self.achieved("first_dinner") and self.achieved("first_regular") and self.achieved("every_guest", "skeleton"))
+            self.check(f"world of {name}: but only for that", not self.achieved("silent_feast"))
             game.ask("close")
             x, z = 0, 80
             self.clean()
@@ -969,7 +1029,7 @@ class Test:
             game.leave()
         game.reopen()
 
-    PARTS = ["woods", "dinner", "regular", "book", "truce", "warden", "eat", "wrap", "arrow", "burp", "duskbell", "reload", "config", "items", "old_worlds"]
+    PARTS = ["woods", "dinner", "regular", "book", "truce", "warden", "kin", "advancements", "eat", "wrap", "arrow", "burp", "duskbell", "reload", "config", "items", "old_worlds"]
 
 
 # ---- Two players on one server ----
@@ -1006,6 +1066,7 @@ def play_together(target, options):
                                                   "view-distance=5\nsimulation-distance=5\ndifficulty=normal\nenforce-secure-profile=false\nwhite-list=false\nenforce-whitelist=false\nmax-tick-time=-1\n")
         (WORK / "logs").mkdir(parents=True, exist_ok=True)
         server = test_jars.Server(command, folder, WORK / "logs" / f"{target}-server.log")
+        server.run(f"gamerule {'doMobSpawning' if before(mc, '26.1') else 'spawn_mobs'} false", "kill @e[type=!player]")  # Ann has to wait a while for Bob
         for name in ("Ann", "Bob"):
             project = WORK / "together" / f"{target}-{name}"
             copy_project(sources(mc, options.release), project, mc)
@@ -1045,6 +1106,8 @@ def play_together(target, options):
             time.sleep(0.5)
         report.check("both plates are emptied, and hold a gift", "tipped_arrow" in ann.dish(x + 1, z) and '"hostsdelight:leftover_hash"' not in ann.dish(x, z), ann.dish(x, z) + ann.dish(x + 1, z))
         report.check("nobody goes after either player", not hunted and server.test(f"block {x - 2} {Y} {z} {MOD}:candelabra[lit=true]"))
+        report.check("Ann, who rang the bell, has the advancement for a first dinner", test.achieved("first_dinner", player="Ann"))
+        report.check("and Bob does not", not test.achieved("first_dinner", player="Bob"))
         for player in players:
             player.shot(f"{player.name}-gifts")
             player.hold(f"{MOD}:guestbook")

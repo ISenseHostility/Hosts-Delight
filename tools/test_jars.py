@@ -431,6 +431,8 @@ class Test:
         for host in expected.values():
             for guest in host["guests"]:
                 guest["settled"] = 0
+                if "Size" in guest["looks"] and not before(self.mc, "26.1"):
+                    guest["looks"]["size"] = guest["looks"].pop("Size")  # What the game calls the size of a phantom since then
         check(f"from {name}: the Guestbook keeps every page, guest, name and napkin", now == expected and any("regular" in guest for host in now.values() for guest in host["guests"]),
               f"\n    was {expected}\n    now {now}")
         check(f"from {name}: the settings keep their values", self.read_config() == options and options != DEFAULTS, self.read_config())
