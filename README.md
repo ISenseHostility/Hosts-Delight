@@ -42,6 +42,7 @@
 - **🤫 Dinner with the Warden:** in the Deep Dark only one guest answers the bell. Keep very, very quiet.
 - **🌙 Duskbells:** a glowing crop that grows only at night, for people who stay up.
 - **🍲 Twelve dishes** for the Cooking Pot, from Leftover Hash to Gunpowder Fizz.
+- **🏆 Advancements** for a first dinner, a first regular, every kind of guest, and a Warden who heard nothing.
 - **⚙️ Yours to change:** the settings are in a config file, and tastes, gifts and biomes are plain data packs.
 
 <a name="first-dinner"></a>
@@ -62,8 +63,8 @@
 
 | Guest | Likes | Insulted by | Leaves |
 | --- | --- | --- | --- |
-| **Zombie**, Husk | Stews and hearty meals, Leftover Hash, Duskbell Risotto | Rotten flesh, dog food | Tends the crops near the table until dawn, or leaves a small gift if there are none |
-| **Skeleton**, Stray, Bogged | Milky food, suspicious stew, Moonmilk Chowder, Duskbell Risotto | Bone broth | 8 arrows carrying the effect of the meal |
+| **Zombie**, Husk, Frostbite (26.4) | Stews and hearty meals, Leftover Hash, Duskbell Risotto | Rotten flesh, dog food | Tends the crops near the table until dawn, or leaves a small gift if there are none |
+| **Skeleton**, Stray, Bogged (1.21.1 and newer), Parched (26.x) | Milky food, suspicious stew, Moonmilk Chowder, Duskbell Risotto | Bone broth | 8 arrows carrying the effect of the meal |
 | **Creeper** | Spicy or fizzy food: Blazing Chili, Gunpowder Fizz, apple cider, nether salad | Raw fish (it smells of cats) | A Contained Burp, or 3 from a charged creeper. It clears a 3x3x3 hole and drops every block |
 | **Spider**, Cave Spider | Sticky sweets: Sticky Bun, Candied Duskbells, honey, cookies, pie slices | Spider eyes | 2 to 4 Silk Wraps |
 | **Enderman** | Fruit and chorus: Chorus Compote, Candied Duskbells, fruit salad, melon juice | Anything with pumpkin | 8 blocks or plants from an overworld biome you have never visited |
@@ -108,6 +109,16 @@ A guest who has eaten with you on **3 different nights** becomes a **regular**. 
 Name a mob with a name tag and it keeps that name as a regular, and stays around after dinner. **Hit a regular and you lose it**, and if any player kills it, it is gone for good.
 
 The **Guestbook** (a Book and Quill and a Canvas) lists your guests, how close each is to becoming a regular, and what every kind of guest has enjoyed. Each player sees their own, and losing the book loses nothing.
+
+There are **advancements** for good hosts. They go to whoever rang the bell. What your Guestbook already says counts too: open it once, and you get the advancements for every guest and regular in it.
+
+| Advancement | What to do |
+| --- | --- |
+| **Host's Delight** | Make a Dinner Bell |
+| **Dinner Is Served** | Have a guest eat at your table |
+| **The Usual, Please** | Have the same guest over until it becomes a regular |
+| **Table for Everyone** | Have every kind of guest over for dinner, the Warden too |
+| **Not a Sound** | Have the Warden over without letting it hear a thing |
 
 <a name="warden"></a>
 <img src="branding/headers/warden.gif" alt="Dinner with the Warden" width="100%">

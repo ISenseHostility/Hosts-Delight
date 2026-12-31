@@ -1,3 +1,10 @@
+## 0.7.0
+
+- 🏆 **Advancements for good hosts:** for your first dinner, your first regular, having every kind of guest over, and a Warden who heard nothing at all. What is in your Guestbook already counts: just open it.
+- 💀 **The Parched come to dinner** and eat what skeletons eat. They used to ignore the bell. (26.x)
+- 🧊 **So does the Frostbite**, who shares the taste of zombies. (26.4)
+- 🌍 Going from Minecraft 1.21.1 to 26.x no longer puts an error about `last_warden_feast` in the log. (NeoForge 26.x)
+
 ## 0.6.0
 
 - 🔁 **The server and the players have to update together** on 26.x, because there are new blocks.
