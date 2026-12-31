@@ -1,0 +1,19 @@
+{
+  "parent": "hostsdelight:host/root",
+  "display": {
+    "title": {
+      "translate": "advancements.hostsdelight.first_dinner.title"
+    },
+    "description": {
+      "translate": "advancements.hostsdelight.first_dinner.description"
+    },
+    "icon": {
+      "item": "hostsdelight:leftover_hash"
+    }
+  },
+  "criteria": {
+    "dinner": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

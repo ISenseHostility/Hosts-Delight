@@ -20,6 +20,7 @@ import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -542,6 +543,16 @@ public class DinnerTests {
     static void use(GameTestHelper helper, Player player, ItemStack stack, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         helper.useBlock(pos, player);
+    }
+
+    /** Whether a host has this part of one of our advancements. */
+    static boolean achieved(ServerPlayer host, String name, String criterion) {
+        Advancement advancement = host.server.getAdvancements().getAdvancement(HostsDelight.id("host/" + name));
+        return advancement != null && host.getAdvancements().getOrStartProgress(advancement).getCriterion(criterion).isDone();
+    }
+
+    static void leave(ServerPlayer player) {
+        player.server.getPlayerList().remove(player);
     }
 
     /** Does what the game does with this packet on the side of the players. */

@@ -1,0 +1,20 @@
+{
+  "parent": "hostsdelight:host/first_dinner",
+  "display": {
+    "title": {
+      "translate": "advancements.hostsdelight.silent_feast.title"
+    },
+    "description": {
+      "translate": "advancements.hostsdelight.silent_feast.description"
+    },
+    "icon": {
+      "item": "minecraft:echo_shard"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "silence": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

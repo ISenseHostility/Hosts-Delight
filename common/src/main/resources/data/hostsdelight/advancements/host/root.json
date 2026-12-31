@@ -1,0 +1,30 @@
+{
+  "display": {
+    "title": {
+      "translate": "advancements.hostsdelight.root.title"
+    },
+    "description": {
+      "translate": "advancements.hostsdelight.root.description"
+    },
+    "icon": {
+      "item": "hostsdelight:dinner_bell"
+    },
+    "background": "minecraft:textures/block/dark_oak_planks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "dinner_bell": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "hostsdelight:dinner_bell"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

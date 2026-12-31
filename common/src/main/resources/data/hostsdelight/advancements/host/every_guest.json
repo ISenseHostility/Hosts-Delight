@@ -1,0 +1,41 @@
+{
+  "parent": "hostsdelight:host/first_dinner",
+  "display": {
+    "title": {
+      "translate": "advancements.hostsdelight.every_guest.title"
+    },
+    "description": {
+      "translate": "advancements.hostsdelight.every_guest.description"
+    },
+    "icon": {
+      "item": "hostsdelight:midnight_platter"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "zombie": {
+      "trigger": "minecraft:impossible"
+    },
+    "skeleton": {
+      "trigger": "minecraft:impossible"
+    },
+    "creeper": {
+      "trigger": "minecraft:impossible"
+    },
+    "spider": {
+      "trigger": "minecraft:impossible"
+    },
+    "enderman": {
+      "trigger": "minecraft:impossible"
+    },
+    "witch": {
+      "trigger": "minecraft:impossible"
+    },
+    "phantom": {
+      "trigger": "minecraft:impossible"
+    },
+    "warden": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

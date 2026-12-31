@@ -82,6 +82,7 @@ public final class Guestbooks extends SavedData {
                 tell(dinner.level(), dinner.host(), Component.translatable("hostsdelight.regular.new", guest.displayName(), guest.type().getDescription()));
             }
         });
+        Milestones.check(mob.getServer(), dinner.host());
     }
 
     static void addInsult(Dinner dinner, GuestType type, ItemStack dish) {

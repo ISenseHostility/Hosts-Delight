@@ -262,6 +262,8 @@ public class SpecialGuestTests {
                     helper.assertTrue(left.stream().anyMatch(stack -> stack.is(Items.ECHO_SHARD)), "expected echo shards among " + left);
                     helper.assertTrue(left.stream().anyMatch(stack -> stack.is(Items.SCULK_CATALYST)), "expected a sculk catalyst among " + left);
                     assertValueEqual(left.stream().filter(stack -> stack.is(Items.BOWL)).mapToInt(ItemStack::getCount).sum(), 5, "bowls left");
+                    helper.assertTrue(achieved(host, "silent_feast", "silence"), "a silent feast should earn its advancement");
+                    helper.assertTrue(achieved(host, "every_guest", "warden"), "the Warden should count as a kind of guest");
 
                     serveFeast(helper);
                     assertValueEqual(ring(helper, host), RingResult.WARDEN_FULL, "a second feast in one night");
@@ -289,6 +291,27 @@ public class SpecialGuestTests {
                     for (int i = 0; i < FEAST.size(); i++) {
                         helper.assertFalse(table(helper, feastTable(i)).getDish().is(ModTags.WARDEN_FEAST), "the other plates should be empty");
                     }
+                })
+                .thenWaitUntil(() -> helper.assertEntityNotPresent(EntityType.WARDEN))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, batch = WARDEN, timeoutTicks = 2400)
+    public static void aFeastWithASingleNoiseIsNotSilent(GameTestHelper helper) {
+        layFeast(helper);
+        ServerPlayer host = guestOfHonour(helper);
+        helper.runAfterDelay(5, () -> assertValueEqual(ring(helper, host), RingResult.STARTED, "bell"));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(GuestState.of(findOneEntity(helper, EntityType.WARDEN)).phase() == GuestState.Phase.SEATED, "the Warden should start eating"))
+                .thenExecute(() -> {
+                    helper.getLevel().gameEvent(host, GameEvent.BLOCK_PLACE, helper.absolutePos(new BlockPos(10, 2, 14)));
+                    assertValueEqual(noises(helper), 1, "noises");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(candelabra(helper).getDinner() == null, "the feast should end"))
+                .thenExecute(() -> {
+                    helper.assertTrue(achieved(host, "first_dinner", "dinner"), "the Warden should still have eaten");
+                    helper.assertFalse(achieved(host, "silent_feast", "silence"), "but it did hear something");
+                    leave(host);
                 })
                 .thenWaitUntil(() -> helper.assertEntityNotPresent(EntityType.WARDEN))
                 .thenSucceed();
@@ -424,10 +447,6 @@ public class SpecialGuestTests {
         ServerPlayer player = serverPlayer(helper);
         player.moveTo(helper.absoluteVec(new Vec3(8.5, 2, 8.5)));
         return player;
-    }
-
-    private static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
     }
 
     private static Optional<CraftingRecipe> recipe(GameTestHelper helper, CraftingContainer input) {

@@ -128,6 +128,10 @@ public class WardenFeastGoal extends Goal {
         if (eaten > 0 && lastTable != null) {
             leaveGift((ServerLevel) warden.level(), lastTable);
             Guestbooks.of(warden.getServer()).write(feast.host(), book -> book.addVisit(Guestbook.WARDEN));
+            Milestones.check(warden.getServer(), feast.host());
+            if (feast.noises() == 0) {
+                Milestones.silentFeast(warden.getServer(), feast.host());
+            }
             feast.end(EndReason.FINISHED, null);
         } else if (!outOfReach.isEmpty()) {
             feast.end(EndReason.NOBODY_CAME, null);

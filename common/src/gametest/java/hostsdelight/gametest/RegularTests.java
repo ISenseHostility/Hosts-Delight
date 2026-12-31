@@ -1,15 +1,19 @@
 package hostsdelight.gametest;
 
 import static hostsdelight.gametest.DinnerTests.ARENA;
+import static hostsdelight.gametest.DinnerTests.achieved;
 import static hostsdelight.gametest.DinnerTests.chairFacing;
 import static hostsdelight.gametest.DinnerTests.floor;
+import static hostsdelight.gametest.DinnerTests.leave;
 import static hostsdelight.gametest.DinnerTests.night;
 import static hostsdelight.gametest.DinnerTests.table;
 import static hostsdelight.gametest.DinnerTests.waitForLight;
 import static hostsdelight.gametest.TestTools.assertValueEqual;
 import static hostsdelight.gametest.TestTools.entities;
+import static hostsdelight.gametest.TestTools.serverPlayer;
 
 import hostsdelight.HostsConfig;
+import hostsdelight.HostsDelight;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.guest.Dinners;
@@ -18,10 +22,12 @@ import hostsdelight.guest.GuestType;
 import hostsdelight.guest.Guestbook;
 import hostsdelight.guest.Guestbooks;
 import hostsdelight.guest.KnownGuest;
+import hostsdelight.guest.Milestones;
 import hostsdelight.guest.RingResult;
 import hostsdelight.network.OpenGuestbookPayload;
 import hostsdelight.registry.ModBlocks;
 import hostsdelight.registry.ModItems;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +43,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
@@ -52,7 +59,7 @@ import net.minecraft.world.phys.Vec3;
 /** Guests who come back night after night, and the book that remembers them. The table stands in the middle of a wide dark floor. */
 public class RegularTests {
     private static final String GROUNDS = "hostsdelight:grounds";
-    private static final String REGULARS = "regulars", THREE_NIGHTS = "three_nights", DAWN = "dawn";
+    private static final String REGULARS = "regulars", THREE_NIGHTS = "three_nights", DAWN = "dawn", HOSTS = "hosts";
     private static final BlockPos TABLE = new BlockPos(23, 2, 23);
     private static final BlockPos CHAIR = TABLE.south();
     private static final BlockPos TABLE_2 = TABLE.east();
@@ -78,6 +85,12 @@ public class RegularTests {
 
     @BeforeBatch(batch = DAWN)
     public static void beforeDawn(ServerLevel level) {
+        regularNight(level);
+    }
+
+    /** Tests with a player who is really in the game. Mobs that are far away from one vanish, so they would lose the guests of others. */
+    @BeforeBatch(batch = HOSTS)
+    public static void beforeHosts(ServerLevel level) {
         regularNight(level);
     }
 
@@ -323,6 +336,58 @@ public class RegularTests {
                 .thenWaitUntil(() -> helper.assertTrue(regular.isRemoved(), "the regular should go home at dawn"))
                 .thenExecute(() -> helper.assertTrue(regular.isAlive() || regular.getHealth() > 0.0F, "and get there in one piece"))
                 .thenSucceed();
+    }
+
+    // ---- Advancements ----
+
+    @GameTest(template = GROUNDS, batch = HOSTS, timeoutTicks = 1500)
+    public static void theFirstDinnerEarnsAnAdvancement(GameTestHelper helper) {
+        layTable(helper, new ItemStack(ModItems.LEFTOVER_HASH.get()));
+        ServerPlayer host = serverPlayer(helper);
+        host.moveTo(helper.absoluteVec(new Vec3(21.5, 2, 21.5)));
+        wild(helper, EntityType.HUSK, new BlockPos(20, 2, 30));
+        ringSoon(helper, host);
+        helper.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> helper.assertFalse(achieved(host, "first_dinner", "dinner"), "ringing the bell should not be enough"))
+                .thenWaitUntil(() -> helper.assertTrue(achieved(host, "first_dinner", "dinner"), "a guest who ate should earn the host an advancement"))
+                .thenExecute(() -> {
+                    helper.assertTrue(achieved(host, "every_guest", "zombie"), "a husk should count as a zombie");
+                    helper.assertFalse(achieved(host, "every_guest", "skeleton"), "but not as a skeleton");
+                    helper.assertFalse(achieved(host, "first_regular", "regular"), "and nobody is a regular after one visit");
+                    leave(host);
+                })
+                .thenSucceed();
+    }
+
+    /** Guestbooks from before there were advancements hold all that is needed. */
+    @GameTest(template = ARENA, batch = HOSTS)
+    public static void openingAnOldGuestbookEarnsWhatIsInIt(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer host = serverPlayer(helper);
+        remember(helper, host, wild(helper, EntityType.WITCH, new BlockPos(5, 2, 5)), ModItems.SWAMP_GUMBO.get(), 3);
+        remember(helper, host, wild(helper, EntityType.SPIDER, new BlockPos(9, 2, 5)), ModItems.STICKY_BUN.get(), 1);
+        helper.assertFalse(achieved(host, "first_regular", "regular"), "nobody has looked at the book yet");
+        Milestones.check(host); // What the Guestbook does when it opens. This player has no screen to open it on.
+        helper.assertTrue(achieved(host, "first_dinner", "dinner"), "there were dinners");
+        helper.assertTrue(achieved(host, "first_regular", "regular"), "the witch is a regular");
+        helper.assertTrue(achieved(host, "every_guest", "witch") && achieved(host, "every_guest", "spider"), "both kinds of guests should count");
+        helper.assertFalse(achieved(host, "every_guest", "warden") || achieved(host, "silent_feast", "silence"), "the Warden was never there");
+        leave(host);
+        helper.succeed();
+    }
+
+    /** A kind of guest that is missing from the file could never be ticked off, and one too many would make it impossible. */
+    @GameTest(template = ARENA, batch = REGULARS)
+    public static void theAdvancementAsksForEveryKindOfGuest(GameTestHelper helper) {
+        var advancements = helper.getLevel().getServer().getAdvancements();
+        for (String name : List.of("root", "first_dinner", "first_regular", "every_guest", "silent_feast")) {
+            helper.assertTrue(advancements.getAdvancement(HostsDelight.id("host/" + name)) != null, "there should be an advancement " + name);
+        }
+        Set<String> kinds = new HashSet<>(Arrays.stream(GuestType.values()).map(GuestType::id).toList());
+        kinds.add(Guestbook.WARDEN);
+        assertValueEqual(advancements.getAdvancement(HostsDelight.id("host/every_guest")).getCriteria().keySet(), kinds, "kinds of guests");
+        helper.succeed();
     }
 
     // ---- The book ----
