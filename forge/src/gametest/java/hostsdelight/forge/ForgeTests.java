@@ -3,6 +3,7 @@ package hostsdelight.forge;
 import hostsdelight.HostsDelight;
 import hostsdelight.gametest.DinnerTests;
 import hostsdelight.gametest.DuskbellTests;
+import hostsdelight.gametest.PipeTests;
 import hostsdelight.gametest.PlatformTests;
 import hostsdelight.gametest.RegularTests;
 import hostsdelight.gametest.SpecialGuestTests;
@@ -51,7 +52,7 @@ public class ForgeTests {
     }
 
     private static Stream<Method> shared(Class<? extends Annotation> annotation) {
-        return Stream.of(DinnerTests.class, DuskbellTests.class, PlatformTests.class, RegularTests.class, SpecialGuestTests.class, WoodTests.class)
+        return Stream.of(DinnerTests.class, DuskbellTests.class, PipeTests.class, PlatformTests.class, RegularTests.class, SpecialGuestTests.class, WoodTests.class)
                 .flatMap(tests -> Arrays.stream(tests.getDeclaredMethods())).filter(method -> method.isAnnotationPresent(annotation));
     }
 
