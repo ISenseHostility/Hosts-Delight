@@ -28,7 +28,7 @@ import net.minecraft.world.level.gamerules.GameRules;
  * The build writes that data pack with {@link #main}.
  */
 public final class Tests {
-    private static final Class<?>[] CLASSES = {DinnerTests.class, DuskbellTests.class, PlatformTests.class, RegularTests.class, SpecialGuestTests.class, WoodTests.class};
+    private static final Class<?>[] CLASSES = {DinnerTests.class, DuskbellTests.class, PipeTests.class, PlatformTests.class, RegularTests.class, SpecialGuestTests.class, WoodTests.class};
 
     public static void registerFunctions(BiConsumer<Identifier, Consumer<GameTestHelper>> registry) {
         with(GameTest.class).forEach(method -> registry.accept(HostsDelight.id(name(method)), helper -> call(method, helper)));

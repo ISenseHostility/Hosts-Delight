@@ -4,12 +4,16 @@ import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
 import hostsdelight.client.GuestbookScreen;
 import hostsdelight.network.OpenGuestbookPayload;
+import hostsdelight.registry.ModBlockEntities;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 
 @Mod(HostsDelight.MOD_ID)
 public class HostsDelightNeoForge {
@@ -18,6 +22,7 @@ public class HostsDelightNeoForge {
         NeoForgePlatform.init(modBus);
         modBus.addListener(HostsDelightNeoForge::registerDataMap);
         modBus.addListener(HostsDelightNeoForge::registerPayload);
+        modBus.addListener(HostsDelightNeoForge::registerInventory);
         container.registerConfig(ConfigType.LOCAL, config(), HostsDelight.MOD_ID + "-common.toml");
     }
 
@@ -28,6 +33,11 @@ public class HostsDelightNeoForge {
     private static void registerPayload(RegisterPayloadHandlersEvent event) {
         // The screen is only touched when a packet arrives, which never happens on a dedicated server.
         event.registrar("1").playToClient(OpenGuestbookPayload.TYPE, OpenGuestbookPayload.STREAM_CODEC, (payload, context) -> GuestbookScreen.open(payload));
+    }
+
+    /** Hoppers find the plate on a table by themselves, but the pipes and machines of other mods ask for this. */
+    private static void registerInventory(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlockEntities.SUPPER_TABLE.get(), WorldlyContainerWrapper::new);
     }
 
     private static ModConfigSpec config() {

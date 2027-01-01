@@ -45,6 +45,9 @@ public class SupperTableBlock extends Block implements EntityBlock {
     private static final SoundEvent PUT_DOWN = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.decorated_pot.place"));
     private static final SoundEvent PICK_UP = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.decorated_pot.hit"));
 
+    public static final int DISH_SIGNAL = 7;
+    public static final int GIFT_SIGNAL = 15;
+
     private static final VoxelShape TOP = Block.box(0, 13, 0, 16, 16, 16);
     private static final VoxelShape LEG_NW = Block.box(1, 0, 1, 4, 13, 4);
     private static final VoxelShape LEG_NE = Block.box(12, 0, 1, 15, 13, 4);
@@ -113,9 +116,7 @@ public class SupperTableBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // No room for a plate under a candelabra or a bell.
-        boolean covered = !level.getBlockState(pos.above()).isAir();
-        if (covered || !isServable(stack) || !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || !table.getDish().isEmpty()) {
+        if (!(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || !table.canPlaceItem(0, stack)) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (!level.isClientSide()) {
@@ -124,6 +125,17 @@ public class SupperTableBlock extends Block implements EntityBlock {
             level.playSound(null, pos, PUT_DOWN, SoundSource.BLOCKS, 0.6F, 1.4F);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** So that redstone can tell an empty plate from a dish, and a dish from a gift. */
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction side) {
+        return !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || table.getDish().isEmpty() ? 0 : table.hasGift() ? GIFT_SIGNAL : DISH_SIGNAL;
     }
 
     @Override

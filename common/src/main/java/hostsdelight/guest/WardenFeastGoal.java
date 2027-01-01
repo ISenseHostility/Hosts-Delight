@@ -180,7 +180,7 @@ public class WardenFeastGoal extends Goal {
     private void leaveGift(ServerLevel level, SupperTableBlockEntity table) {
         List<ItemStack> gifts = new ArrayList<>(Gifts.roll(warden, GIFT));
         if (!gifts.isEmpty() && table.getDish().isEmpty() && !table.isRemoved()) {
-            table.setDish(gifts.remove(0));
+            table.leaveGift(gifts.remove(0));
         }
         gifts.forEach(gift -> Block.popResourceFromFace(level, table.getBlockPos(), Direction.UP, gift));
         level.sendParticles(ParticleTypes.SCULK_SOUL, warden.getX(), warden.getEyeY(), warden.getZ(), 12, 0.5, 0.5, 0.5, 0.02);

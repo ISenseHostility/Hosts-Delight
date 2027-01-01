@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -46,8 +47,14 @@ import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -446,9 +453,137 @@ public class DinnerTests {
         helper.assertTrue(player.getMainHandItem().is(Items.APPLE) && table(helper, TABLE).getDish().isEmpty(), "an empty hand should take the dish back");
         use(helper, player, new ItemStack(Items.BREAD), TABLE);
         helper.getLevel().destroyBlock(helper.absolutePos(TABLE), true);
-        helper.assertItemEntityPresent(Items.BREAD, TABLE, 2.0);
+        helper.assertItemEntityCountIs(Items.BREAD, TABLE, 2.0, 1);
         helper.assertItemEntityPresent(ModItems.SUPPER_TABLES.get(Wood.OAK).get(), TABLE, 2.0);
         helper.succeed();
+    }
+
+    /** A whole dinner that nobody serves or clears by hand. */
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
+    public static void hoppersServeDinnerAndTakeTheGift(GameTestHelper helper) {
+        layTable(helper, ItemStack.EMPTY);
+        HopperBlockEntity below = hopper(helper, TABLE.below(), Direction.DOWN);
+        HopperBlockEntity side = hopper(helper, TABLE.west(), Direction.EAST);
+        side.setItem(0, new ItemStack(Items.STONE));
+        side.setItem(1, new ItemStack(ModItems.MOONMILK_CHOWDER.get(), 2));
+        guest(helper, Game.SKELETON, CORNER);
+        // Long enough for the hopper below to take the dish, if it could
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(table(helper, TABLE).getDish().is(ModItems.MOONMILK_CHOWDER.get()), "the hopper should serve one dish, and the other should leave it alone");
+            helper.assertValueEqual(table(helper, TABLE).getDish().getCount(), 1, "dishes on the plate");
+            helper.assertTrue(side.getItem(0).is(Items.STONE) && side.getItem(1).getCount() == 1, "stones are not served, and neither is a second dish");
+            helper.assertValueEqual(ring(helper), RingResult.STARTED, "bell");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(below.getItem(0).is(Items.TIPPED_ARROW) && below.getItem(0).getCount() == 8, "waiting for 8 arrows, found " + below.getItem(0));
+            helper.assertTrue(table(helper, TABLE).getDish().is(ModItems.MOONMILK_CHOWDER.get()) && side.getItem(1).isEmpty(), "the next dish should be served after that");
+            helper.assertValueEqual(below.countItem(ModItems.MOONMILK_CHOWDER.get()), 0, "dishes taken from the table");
+        });
+    }
+
+    private static HopperBlockEntity hopper(GameTestHelper helper, BlockPos pos, Direction facing) {
+        helper.setBlock(pos, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, facing));
+        return helper.getBlockEntity(pos, HopperBlockEntity.class);
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT)
+    public static void nothingIsServedUnderACandelabra(GameTestHelper helper) {
+        layTable(helper, ItemStack.EMPTY);
+        helper.setBlock(TABLE.above(), ModBlocks.CANDELABRA.get());
+        HopperBlockEntity side = hopper(helper, TABLE.west(), Direction.EAST);
+        side.setItem(0, new ItemStack(Items.APPLE));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(table(helper, TABLE).getDish().isEmpty() && side.getItem(0).is(Items.APPLE), "there is no room for a plate under a candelabra");
+            helper.setBlock(TABLE.above(), Blocks.AIR);
+            helper.succeedWhen(() -> helper.assertTrue(table(helper, TABLE).getDish().is(Items.APPLE), "but there is once it is gone"));
+        });
+    }
+
+    /** Not full, or it would not even try. */
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 200)
+    public static void hoppersWithoutRoomLeaveTheGift(GameTestHelper helper) {
+        layTable(helper, ItemStack.EMPTY);
+        HopperBlockEntity below = hopper(helper, TABLE.below(), Direction.DOWN);
+        for (int slot = 0; slot < 5; slot++) {
+            below.setItem(slot, new ItemStack(Items.STONE, 10));
+        }
+        SupperTableBlockEntity table = table(helper, TABLE);
+        table.leaveGift(new ItemStack(Items.CARROT, 5));
+        helper.startSequence()
+                .thenExecuteAfter(40, () -> helper.assertValueEqual(table.getDish().getCount(), 5, "carrots of a bigger gift"))
+                .thenExecute(() -> table.leaveGift(new ItemStack(Items.CARROT)))
+                .thenExecuteAfter(40, () -> helper.assertValueEqual(table.getDish().getCount(), 1, "carrots of a small gift"))
+                .thenExecute(() -> below.setItem(0, new ItemStack(Items.CARROT, 3)))
+                .thenWaitUntil(() -> helper.assertTrue(table.getDish().isEmpty() && below.getItem(0).getCount() == 4, "it should be taken once there is room"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT)
+    public static void droppersServeToo(GameTestHelper helper) {
+        layTable(helper, ItemStack.EMPTY);
+        helper.setBlock(TABLE.west(), Blocks.DROPPER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        DispenserBlockEntity dropper = helper.getBlockEntity(TABLE.west(), DispenserBlockEntity.class);
+        dropper.setItem(0, new ItemStack(Items.APPLE, 2));
+        helper.setBlock(TABLE.west(2), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> helper.assertTrue(table(helper, TABLE).getDish().is(Items.APPLE) && table(helper, TABLE).getDish().getCount() == 1
+                && !table(helper, TABLE).hasGift() && dropper.getItem(0).getCount() == 1, "one apple should be served"));
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 200)
+    public static void comparatorsTellAGiftFromADish(GameTestHelper helper) {
+        layTable(helper, ItemStack.EMPTY);
+        BlockPos pos = TABLE.west();
+        helper.setBlock(pos, Blocks.COMPARATOR.defaultBlockState().setValue(ComparatorBlock.FACING, Direction.EAST));
+        ComparatorBlockEntity comparator = helper.getBlockEntity(pos, ComparatorBlockEntity.class);
+        SupperTableBlockEntity table = table(helper, TABLE);
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> helper.assertValueEqual(comparator.getOutputSignal(), 0, "signal of an empty plate"))
+                .thenExecute(() -> table.setDish(new ItemStack(Items.APPLE)))
+                .thenExecuteAfter(10, () -> helper.assertValueEqual(comparator.getOutputSignal(), 7, "signal of a dish"))
+                .thenExecute(() -> table.leaveGift(new ItemStack(Items.CARROT, 5)))
+                .thenExecuteAfter(10, () -> helper.assertValueEqual(comparator.getOutputSignal(), 15, "signal of a gift"))
+                .thenExecute(table::takeDish)
+                .thenExecuteAfter(10, () -> helper.assertValueEqual(comparator.getOutputSignal(), 0, "signal of a plate that was cleared"))
+                .thenSucceed();
+    }
+
+    /** Pipes may take things only to try, and put them back. And a gift is still a gift after a visit to the title screen. */
+    @GameTest(template = ARENA, batch = NIGHT)
+    public static void giftsStayGiftsUntilSomeoneTakesThem(GameTestHelper helper) {
+        layTable(helper, new ItemStack(Items.CARROT));
+        SupperTableBlockEntity table = table(helper, TABLE);
+        helper.assertFalse(table.hasGift() || table.canTakeItemThroughFace(0, table.getDish(), Direction.DOWN), "a dish is not a gift");
+        table.leaveGift(new ItemStack(Items.CARROT, 5));
+        helper.assertTrue(table.canTakeItemThroughFace(0, table.getDish(), Direction.DOWN), "a gift can be taken");
+        helper.assertFalse(table.canPlaceItem(0, new ItemStack(Items.CARROT)), "nothing can be added to a gift");
+        ItemStack taken = table.removeItem(0, 2);
+        helper.assertTrue(taken.getCount() == 2 && table.getDish().getCount() == 3 && table.hasGift(), "what is left of a gift is still one");
+        // How hoppers of the game take back what they took
+        ItemStack seen = table.getItem(0);
+        table.removeItem(0, 1);
+        seen.setCount(3);
+        helper.assertTrue(table.getDish().getCount() == 3 && table.hasGift(), "a hopper should be able to put back a part of a gift");
+        seen.setCount(1);
+        table.removeItem(0, 1);
+        seen.setCount(1);
+        table.setItem(0, seen);
+        helper.assertTrue(table.getDish().getCount() == 1 && table.hasGift(), "and the last of it");
+        table.leaveGift(new ItemStack(Items.CARROT, 3));
+        table.setItem(0, ItemStack.EMPTY);
+        table.setItem(0, new ItemStack(Items.CARROT, 3));
+        helper.assertTrue(table.hasGift(), "a gift that is put back is still one");
+
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        SupperTableBlockEntity loaded = new SupperTableBlockEntity(table.getBlockPos(), table.getBlockState());
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, table.saveWithoutMetadata(registries)));
+        helper.assertTrue(loaded.hasGift() && loaded.getDish().getCount() == 3, "a gift should be saved as one");
+
+        table.takeDish();
+        helper.runAfterDelay(2, () -> {
+            table.setItem(0, new ItemStack(Items.CARROT));
+            helper.assertFalse(table.hasGift(), "a carrot that is served later is a dish");
+            helper.succeed();
+        });
     }
 
     /** What the players see has to follow, also when the plate becomes empty. */
