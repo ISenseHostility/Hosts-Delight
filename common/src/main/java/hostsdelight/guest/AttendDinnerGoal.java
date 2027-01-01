@@ -287,7 +287,7 @@ public class AttendDinnerGoal extends Goal {
             leaving.add(container);
         }
         if (!leaving.isEmpty()) {
-            table.setDish(leaving.remove(0));
+            table.leaveGift(leaving.remove(0));
         }
         for (ItemStack extra : leaving) {
             Block.popResourceFromFace(level, table.getBlockPos(), net.minecraft.core.Direction.UP, extra);

@@ -237,6 +237,7 @@ class Test:
     @staticmethod
     def is_problem(line):
         """Errors and warnings about the mod, and any tag that did not load."""
+        line = line.replace(str(common.ROOT), "")  # That folder has the name of the mod too
         if re.search(r"Couldn't load tag|Couldn't parse (data|element|loot|recipe)|Parsing error loading", line):
             return True
         return bool(re.search(r"\b(WARN|ERROR|FATAL)\b", line) and re.search(r"hosts_?-?delight", line, re.I) and "Mixin" not in line.split("]:")[0])
@@ -280,6 +281,7 @@ class Test:
         self.everything_is_there()
         self.duskbells()
         self.gifts()
+        self.hoppers()
 
         server.run(f"setblock 14 {y + 1} 14 {MOD}:candelabra[lit=true]")
         lit = server.test(f"block 14 {y + 1} 14 {MOD}:candelabra[lit=true]")
@@ -350,12 +352,32 @@ class Test:
             if guest == "warden":
                 self.report.check("among them echo shards and a sculk catalyst", "echo_shard" in items and "sculk_catalyst" in items, items)
 
+    def hoppers(self):
+        """One hopper beside a table, and one under it. What lies on a second table is a gift too, and has to be one after a restart."""
+        server, check, y = self.server, self.report.check, self.FLOOR + 1
+        table, side, below, comparator, other = f"-8 {y} 6", f"-9 {y} 6", f"-8 {y - 1} 6", f"-8 {y} 7", f"-4 {y} 6"
+        server.run(f"setblock {table} {MOD}:supper_table", f"setblock {comparator} minecraft:comparator[facing=north]", f"setblock {below} minecraft:hopper[facing=down]",
+                   f"setblock {side} minecraft:hopper[facing=east]", f"item replace block {side} container.0 with minecraft:stone",
+                   f"item replace block {side} container.1 with {MOD}:moonmilk_chowder 2")
+        served = server.until(f'block {table} {MOD}:supper_table{{Dish:{{id:"{MOD}:moonmilk_chowder"}}}}', 30)
+        time.sleep(3)  # Long enough for the hopper below to take it, if it could
+        check("a hopper serves one dish, and leaves what is no food", served and re.search(r"ount: 1b?\b", server.data(f"block {table} Dish")) and "stone" in server.data(f"block {side} Items")
+              and "moonmilk_chowder" in server.data(f"block {side} Items"), server.data(f"block {table}"))
+        check("no hopper takes a dish", not server.data(f"block {below} Items").strip("[]"), server.data(f"block {below} Items"))
+        check("a comparator sees the dish", server.data(f"block {comparator} OutputSignal") == "7", server.data(f"block {comparator} OutputSignal"))
+        gift = '{id:"minecraft:arrow",' + ("Count:8b}" if self.mc == "1.20.1" else "count:8}")
+        server.run(f"setblock {other} {MOD}:supper_table", f"data merge block {other} {{Dish:{gift},Gift:1b}}", f"data merge block {table} {{Dish:{gift},Gift:1b}}")
+        taken = server.until(f'block {table} {MOD}:supper_table{{Dish:{{id:"{MOD}:moonmilk_chowder"}}}}', 60)
+        check("a hopper takes a gift, and then the next dish is served", taken and re.search(r"ount: 8b?\b", server.data(f"block {below} Items")), server.data(f"block {below} Items"))
+
     # ---- The same world, with mistakes in the config file ----
 
     def same_world_again(self):
         self.write_config({**OPTIONS, "maxGuests": '"lots"', "inviteRange": "5000"})
         self.start("again")
         self.everything_is_there()
+        gift = self.server.data(f"block -4 {self.FLOOR + 1} 6")
+        self.report.check("a gift on a table is still a gift", "arrow" in gift and "Gift: 1b" in gift, gift)
         self.finish(expected=self.CORRECTED)
         now = self.read_config()
         self.report.check("mistakes in the config file are corrected, and the rest stays", now == {**OPTIONS, "maxGuests": "8", "inviteRange": now["inviteRange"]}

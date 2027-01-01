@@ -8,6 +8,7 @@
     "fabric-gametest": [
       "hostsdelight.gametest.DinnerTests",
       "hostsdelight.gametest.DuskbellTests",
+      "hostsdelight.gametest.PipeTests",
       "hostsdelight.gametest.PlatformTests",
       "hostsdelight.gametest.RegularTests",
       "hostsdelight.gametest.SpecialGuestTests",

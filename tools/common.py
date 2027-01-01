@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import struct
 import subprocess
 import threading
@@ -207,13 +208,20 @@ def branch_of(mc):
     return "26.x" if mc.startswith("26.") else "1.20.1" if mc == "1.20.1" else "main"
 
 
+_exports = threading.Lock()
+
+
 def export(commit, folder):
     """A copy of the project as it was in this commit."""
     folder = pathlib.Path(folder)
-    if not folder.exists():
-        folder.mkdir(parents=True)
-        archive = subprocess.run(["git", "archive", commit], cwd=ROOT, check=True, capture_output=True).stdout
-        subprocess.run(["tar", "x"], cwd=folder, input=archive, check=True)
+    with _exports:  # Two tests can need the same copy
+        if not folder.exists():
+            part = folder.with_name(folder.name + ".part")
+            shutil.rmtree(part, ignore_errors=True)
+            part.mkdir(parents=True)
+            archive = subprocess.run(["git", "archive", commit], cwd=ROOT, check=True, capture_output=True).stdout
+            subprocess.run(["tar", "x"], cwd=part, input=archive, check=True)
+            part.rename(folder)
     return folder
 
 

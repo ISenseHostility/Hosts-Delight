@@ -123,7 +123,12 @@ public final class Gifts {
         }
         SupperTableBlockEntity table = plates.get(random.nextInt(plates.size()));
         Component name = table.getDish().getHoverName();
-        table.setDish(seasoned(table.getDish(), effect));
+        ItemStack seasoned = seasoned(table.getDish(), effect);
+        if (table.hasGift()) {
+            table.leaveGift(seasoned);
+        } else {
+            table.setDish(seasoned);
+        }
         Vec3 plate = Vec3.atBottomCenterOf(table.getBlockPos().above());
         dinner.level().sendParticles(ParticleTypes.WITCH, plate.x, plate.y + 0.3, plate.z, 12, 0.2, 0.2, 0.2, 0.0);
         dinner.tell(Component.translatable("hostsdelight.gift.witch", name));

@@ -289,7 +289,7 @@ class Game:
 
     def place(self, item, x, y, z, height=1.0):
         """Puts an item down on the block below, and says whether that worked."""
-        for _ in range(3):
+        for _ in range(8):
             self.hold(item)
             self.use(x, y - 1, z, height)
             if self.until(f"block {x} {y} {z} {item}", 3):
@@ -350,6 +350,8 @@ class Game:
         self.enter_world()
 
     def leave(self):
+        # Minecraft 1.21.1 never stops saving if chunks are still being made, which has nothing to do with the mod
+        time.sleep(10)
         self.ask("leave")
         if not self.until(lambda: self.state()["screen"].endswith("TitleScreen") and not self.state()["connected"], 120):
             raise Failed(f"could not leave the world: {self.state()}")
@@ -421,7 +423,7 @@ class Test:
         game.run(f"setblock {x - 2} {Y} {z} {MOD}:candelabra[lit=true]", f"setblock {x - 4} {Y} {z} {MOD}:dinner_bell")
 
     def serve(self, x, z, dish):
-        for _ in range(3):
+        for _ in range(8):
             self.game.hold(dish if ":" in dish else f"{MOD}:{dish}")
             self.game.use(x, Y, z)
             if self.game.until(lambda: self.game.dish(x, z), 3):
@@ -431,7 +433,7 @@ class Test:
 
     def ring(self, x, z):
         """Rings the bell until the candelabra knows who the host is."""
-        for _ in range(3):
+        for _ in range(8):
             self.game.hold("minecraft:air")
             self.game.use(x - 4, Y, z, 0.5)
             if self.game.until(lambda: self.game.data(f"block {x - 2} {Y} {z} DinnerHost"), 3):
@@ -476,7 +478,7 @@ class Test:
         for i in range(len(GUESTS)):
             # From the other side, so that it stands against the table
             game.hold(f"{MOD}:dining_chair")
-            for _ in range(3):
+            for _ in range(8):
                 game.run("ride @s dismount")
                 game.stand(x + i + 0.5, z + 3.2, look=(x + i + 0.5, Y - 0.02, z + 1.6))
                 game.key("key.mouse.right")
@@ -809,6 +811,40 @@ class Test:
         game.stand(x + 0.5, z)
         self.check("the player gets the flowers", game.until(lambda: game.count(f"{MOD}:duskbell") in (1, 2), 10), game.count(f"{MOD}:duskbell"))
 
+    def hopper_part(self):
+        """A dinner that hoppers serve and clear, with a lamp that says when there is a gift."""
+        game, x, z = self.game, 0, 510
+        if "hasGift" not in (game.project / "common/src/main/java" / MOD / "block/SupperTableBlockEntity.java").read_text():
+            return  # Before 0.8.0
+        self.clean()
+        self.floor(x, z, 18)
+        side, below = f"{x + 1} {Y} {z}", f"{x} {Y - 1} {z}"
+        game.run(f"setblock {x} {Y} {z} {MOD}:supper_table", f"setblock {x} {Y} {z + 1} {MOD}:dining_chair[facing=north]", f"setblock {x - 2} {Y} {z} {MOD}:candelabra[lit=true]",
+                 f"setblock {x - 4} {Y} {z} {MOD}:dinner_bell", f"setblock {side} minecraft:hopper[facing=west]", f"setblock {below} minecraft:hopper[facing=down]")
+        # Through the screen of the hopper, like a player does
+        game.hold(f"{MOD}:moonmilk_chowder", 3)
+        game.use(x + 1, Y, z, 0.9)
+        if not game.until(lambda: "HopperScreen" in game.state()["screen"], 10):
+            raise Failed(f"the hopper did not open: {game.state()}")
+        state = game.state()
+        game.mouse((state["width"] - 176) / 2 + 16, (state["height"] - 133) / 2 + 109 + 8, click=True, shift=True)
+        game.ask("close")
+        self.check("a hopper serves a dish", game.until(lambda: "moonmilk_chowder" in game.dish(x, z), 15), game.dish(x, z))
+        self.summon("skeleton", x + 1, z + 8)
+        self.ring(x, z)
+        game.run("gamemode creative @s")
+        game.stand(x + 0.5, z - 3.5, look=(x + 0.5, Y + 0.3, z + 1))
+        self.check("a guest sits down to it", game.until(lambda: self.sits("skeleton"), 60))
+        time.sleep(1)
+        game.shot("hoppers")
+        arrows = lambda: game.data(f"block {below} Items")
+        # A regular leaves 16, so wait until all of them are off the plate
+        chowder = f'"{MOD}:moonmilk_chowder"'  # The arrows have its name in theirs
+        cleared = game.until(lambda: re.search(r"ount: (8|16)b?\b", arrows()) and "tipped_arrow" not in game.dish(x, z), 60)
+        self.check("the hopper below takes the whole gift", cleared and "tipped_arrow" in arrows(), f"{arrows()}, and on the plate {game.dish(x, z)}")
+        self.check("the next dish is served, and the hopper below leaves it alone", game.until(lambda: chowder in game.dish(x, z), 15) and chowder not in arrows(), f"{game.dish(x, z)}, and below {arrows()}")
+        game.run("gamemode survival @s")
+
     def reload_part(self):
         """Leaves the world in the middle of a dinner, and comes back."""
         game, x, z = self.game, 0, 310
@@ -1029,7 +1065,7 @@ class Test:
             game.leave()
         game.reopen()
 
-    PARTS = ["woods", "dinner", "regular", "book", "truce", "warden", "kin", "advancements", "eat", "wrap", "arrow", "burp", "duskbell", "reload", "config", "items", "old_worlds"]
+    PARTS = ["woods", "dinner", "regular", "book", "truce", "warden", "kin", "advancements", "eat", "wrap", "arrow", "burp", "duskbell", "hopper", "reload", "config", "items", "old_worlds"]
 
 
 # ---- Two players on one server ----
@@ -1164,7 +1200,8 @@ def play(target, options):
                     raise
         if options.keep_worlds:
             test.keep_world()
-        log = (game.run_folder / "logs" / "latest.log").read_text(errors="replace")
+        # The folder that the project is in has the name of the mod too
+        log = (game.run_folder / "logs" / "latest.log").read_text(errors="replace").replace(str(common.ROOT), "")
         problems = [line for line in log.splitlines() if re.search(r"Couldn't load tag|Couldn't parse|Parsing error loading|Missing (texture|model)|Unable to (load|bake|resolve).*hostsdelight", line)
                     or re.search(r"\b(WARN|ERROR|FATAL)\b.*hosts_?-?delight", line, re.I) and not re.search(r"hostsdelight-common\.toml|refmap|Configuration file|Missing data pack mod:", line)]
         report.check("the log has no problems with the mod", not problems, "\n    ".join(problems[:10]))

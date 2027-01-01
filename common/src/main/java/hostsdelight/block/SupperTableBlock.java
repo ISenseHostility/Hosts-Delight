@@ -43,6 +43,9 @@ public class SupperTableBlock extends BaseEntityBlock {
     /** True while something is on the plate, which is also when the plate is drawn. */
     public static final BooleanProperty SET = BooleanProperty.create("set");
 
+    public static final int DISH_SIGNAL = 7;
+    public static final int GIFT_SIGNAL = 15;
+
     private static final VoxelShape TOP = Block.box(0, 13, 0, 16, 16, 16);
     private static final VoxelShape LEG_NW = Block.box(1, 0, 1, 4, 13, 4);
     private static final VoxelShape LEG_NE = Block.box(12, 0, 1, 15, 13, 4);
@@ -121,9 +124,7 @@ public class SupperTableBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // No room for a plate under a candelabra or a bell.
-        boolean covered = !level.getBlockState(pos.above()).isAir();
-        if (covered || !isServable(stack) || !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || !table.getDish().isEmpty()) {
+        if (!(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || !table.canPlaceItem(0, stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
@@ -145,6 +146,17 @@ public class SupperTableBlock extends BaseEntityBlock {
             level.playSound(null, pos, SoundEvents.DECORATED_POT_HIT, SoundSource.BLOCKS, 0.6F, 1.4F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** So that redstone can tell an empty plate from a dish, and a dish from a gift. */
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return !(level.getBlockEntity(pos) instanceof SupperTableBlockEntity table) || table.getDish().isEmpty() ? 0 : table.hasGift() ? GIFT_SIGNAL : DISH_SIGNAL;
     }
 
     @Override
