@@ -42,6 +42,7 @@
 - **🤫 Dinner with the Warden:** in the Deep Dark only one guest answers the bell. Keep very, very quiet.
 - **🌙 Duskbells:** a glowing crop that grows only at night, for people who stay up.
 - **🍲 Twelve dishes** for the Cooking Pot, from Leftover Hash to Gunpowder Fizz.
+- **🧺 Help in the kitchen:** hoppers and droppers serve food, hoppers take the gifts away, and a comparator tells you what is on the plate.
 - **🏆 Advancements** for a first dinner, a first regular, every kind of guest, and a Warden who heard nothing.
 - **⚙️ Yours to change:** the settings are in a config file, and tastes, gifts and biomes are plain data packs.
 
@@ -55,6 +56,8 @@
 3. **Light the candles.** Place a Candelabra within 10 blocks of the bell and light it with flint and steel.
 4. **Ring the Dinner Bell** after dark. Mobs within 48 blocks that like something on the table, and can walk to it, come and sit down.
 5. **Be a good host.** Refill the plates to keep the evening going: more guests come for as long as there is food they like.
+
+**No time to wait tables?** Point a hopper or a dropper at the side of a Supper Table and it serves the food inside, one dish at a time. A hopper under the table takes away the gifts and leaves the food for your guests. A comparator gives a signal of 7 for a dish, 15 for a gift, and none for an empty plate.
 
 <a name="guests"></a>
 <img src="branding/headers/guests.gif" alt="The guests" width="100%">

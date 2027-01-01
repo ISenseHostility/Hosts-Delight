@@ -1,3 +1,8 @@
+## 0.8.0
+
+- 🧺 **Hoppers help with dinner:** point a hopper or a dropper at the side of a Supper Table to serve the food inside, one dish at a time. A hopper under the table takes away the gifts, and leaves the food for your guests.
+- 🔴 **Comparators read the plate:** a signal of 7 for a dish, 15 for a gift, and none when it is empty.
+
 ## 0.7.0
 
 - 🏆 **Advancements for good hosts:** for your first dinner, your first regular, having every kind of guest over, and a Warden who heard nothing at all. What is in your Guestbook already counts: just open it.
