@@ -15,5 +15,10 @@
     "commits": {"main": "f9f9bb1", "1.20.1": "9a5368a", "26.x": "7afaa6b"},
     "runs": [52928066328],
     "files": {"1.20.1-fabric": 10762769, "1.20.1-forge": 10762807, "1.21.1-fabric": 10762770, "1.21.1-neoforge": 10762801, "26.1-fabric": 10762784, "26.1-neoforge": 10762793, "26.2-fabric": 10762778, "26.2-neoforge": 10762795, "26.3-fabric": 10762796, "26.3-neoforge": 10762792, "26.4-fabric": 10762782, "26.4-neoforge": 10762779}
+  },
+  "0.8.0": {
+    "status": "publishing",
+    "commits": {"main": "3c370ab", "1.20.1": "8b1c85e", "26.x": "2efb2ab"},
+    "runs": []
   }
 }
