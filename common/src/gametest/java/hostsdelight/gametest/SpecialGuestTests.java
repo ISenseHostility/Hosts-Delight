@@ -5,6 +5,7 @@ import static hostsdelight.gametest.DinnerTests.*;
 import hostsdelight.HostsDelight;
 import hostsdelight.Platform;
 import hostsdelight.block.CandelabraBlock;
+import hostsdelight.block.SupperTableBlock;
 import hostsdelight.guest.GuestState;
 import hostsdelight.guest.GuestType;
 import hostsdelight.guest.RingResult;
@@ -227,6 +228,42 @@ public class SpecialGuestTests {
         helper.runAfterDelay(200, () -> {
             helper.assertFalse(GuestState.of(phantom).isActive(), "a phantom needs open sky above its chair");
             helper.succeed();
+        });
+    }
+
+    // ---- Warm drinks ----
+
+    @GameTest(template = ARENA, batch = NIGHT)
+    public static void warmDrinksSuitPhantomsAndOneMore(GameTestHelper helper) {
+        for (Item drink : List.of(ModItems.NIGHTCAP.get(), ModItems.EMBER_TODDY.get(), ModItems.PUMPKIN_STEAMER.get())) {
+            ItemStack cup = new ItemStack(drink);
+            helper.assertTrue(SupperTableBlock.isServable(cup), drink + " should fit on a table");
+            helper.assertTrue(GuestType.PHANTOM.likes(cup), "phantoms should like " + drink);
+            helper.assertTrue(GuestType.CREEPER.likes(cup) == (drink == ModItems.EMBER_TODDY.get()), "creepers should only like the toddy, not " + drink);
+            helper.assertTrue(GuestType.SKELETON.likes(cup) == (drink == ModItems.PUMPKIN_STEAMER.get()), "skeletons should only like the steamer, not " + drink);
+            helper.assertTrue(GuestType.ENDERMAN.hates(cup) == (drink == ModItems.PUMPKIN_STEAMER.get()), "endermen should only hate the steamer, not " + drink);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200, skyAccess = true)
+    public static void phantomsComeForANightcap(GameTestHelper helper) {
+        layTable(helper, new ItemStack(ModItems.NIGHTCAP.get()));
+        phantom(helper);
+        ringSoon(helper);
+        helper.succeedWhen(() -> helper.assertTrue(table(helper, TABLE).getDish().is(Items.GLASS_BOTTLE), "the nightcap should be finished"));
+    }
+
+    @GameTest(template = ARENA, batch = NIGHT, timeoutTicks = 1200)
+    public static void pumpkinSteamersInsultEndermen(GameTestHelper helper) {
+        layTable(helper, new ItemStack(ModItems.CHORUS_COMPOTE.get()));
+        helper.setBlock(TABLE_2, ModBlocks.SUPPER_TABLE.get());
+        table(helper, TABLE_2).setDish(new ItemStack(ModItems.PUMPKIN_STEAMER.get()));
+        guest(helper, EntityType.ENDERMAN, CORNER);
+        ringSoon(helper);
+        helper.succeedWhen(() -> {
+            helper.assertBlockProperty(CANDLES, CandelabraBlock.LIT, false);
+            helper.assertTrue(table(helper, TABLE).getDish().is(ModItems.CHORUS_COMPOTE.get()), "the enderman should not have eaten");
         });
     }
 

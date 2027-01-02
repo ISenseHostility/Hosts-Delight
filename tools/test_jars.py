@@ -282,6 +282,7 @@ class Test:
         self.duskbells()
         self.gifts()
         self.hoppers()
+        self.cooking()
 
         server.run(f"setblock 14 {y + 1} 14 {MOD}:candelabra[lit=true]")
         lit = server.test(f"block 14 {y + 1} 14 {MOD}:candelabra[lit=true]")
@@ -369,6 +370,29 @@ class Test:
         server.run(f"setblock {other} {MOD}:supper_table", f"data merge block {other} {{Dish:{gift},Gift:1b}}", f"data merge block {table} {{Dish:{gift},Gift:1b}}")
         taken = server.until(f'block {table} {MOD}:supper_table{{Dish:{{id:"{MOD}:moonmilk_chowder"}}}}', 60)
         check("a hopper takes a gift, and then the next dish is served", taken and re.search(r"ount: 8b?\b", server.data(f"block {below} Items")), server.data(f"block {below} Items"))
+
+    def cooking(self):
+        """A Cooking Pot for each of these dishes, filled by hoppers: the ingredients from above, and the bottle from the side.
+        They are served in a bottle, a bowl or nothing, and one is not from this mod. Hoppers put two of the same in one slot, so none of these needs that."""
+        server, y = self.server, self.FLOOR + 1
+        dishes = {f"{MOD}:nightcap": [f"{MOD}:duskbell", "minecraft:cocoa_beans", "minecraft:honey_bottle"],
+                  f"{MOD}:ember_toddy": ["minecraft:blaze_powder", "minecraft:sweet_berries", "minecraft:honey_bottle"],
+                  f"{MOD}:pumpkin_steamer": ["farmersdelight:pumpkin_slice", "farmersdelight:milk_bottle", "minecraft:sugar"],
+                  f"{MOD}:leftover_hash": ["minecraft:cooked_beef", "minecraft:potato", "farmersdelight:onion", "minecraft:bread"],
+                  f"{MOD}:sticky_bun": ["farmersdelight:wheat_dough", "minecraft:honey_bottle", "minecraft:sugar"],
+                  "farmersdelight:beef_stew": ["minecraft:beef", "minecraft:carrot", "minecraft:potato"]}
+        places = {dish: (4 + 4 * (i % 3), 8 + 2 * (i // 3)) for i, dish in enumerate(dishes)}
+        for dish, (x, z) in places.items():
+            server.run(f"fill {x - 1} {y} {z} {x + 1} {y + 2} {z} minecraft:air", f"setblock {x} {y} {z} minecraft:campfire[lit=true]", f"setblock {x} {y + 1} {z} farmersdelight:cooking_pot",
+                       f"setblock {x} {y + 2} {z} minecraft:hopper[facing=down]", f"setblock {x - 1} {y + 1} {z} minecraft:hopper[facing=east]",
+                       *(f"item replace block {x} {y + 2} {z} container.{slot} with {item}" for slot, item in enumerate(dishes[dish])),
+                       f"item replace block {x - 1} {y + 1} {z} container.0 with minecraft:{'bowl' if dish.endswith(('hash', 'stew')) else 'glass_bottle'}")
+        for dish, (x, z) in places.items():
+            end = time.time() + 90
+            while f'"{dish}"' not in server.data(f"block {x} {y + 1} {z}") and time.time() < end:
+                time.sleep(1)
+            pot = server.data(f"block {x} {y + 1} {z}")
+            self.report.check(f"the Cooking Pot makes {dish}", f'"{dish}"' in pot, pot)
 
     # ---- The same world, with mistakes in the config file ----
 

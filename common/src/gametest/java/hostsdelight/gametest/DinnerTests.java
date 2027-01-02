@@ -2,6 +2,7 @@ package hostsdelight.gametest;
 
 import hostsdelight.HostsConfig;
 import hostsdelight.HostsDelight;
+import hostsdelight.Platform;
 import hostsdelight.block.CandelabraBlock;
 import hostsdelight.block.CandelabraBlockEntity;
 import hostsdelight.block.DiningChairBlock;
@@ -54,6 +55,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
 /** Plays out whole dinners on a small floor. Table in the middle, candelabra beside it, guests from the corner. */
 public class DinnerTests {
@@ -597,12 +599,16 @@ public class DinnerTests {
         for (String id : List.of("supper_table", "dining_chair", "candelabra", "dinner_bell",
                 "cooking/leftover_hash", "cooking/moonmilk_chowder", "cooking/blazing_chili", "cooking/gunpowder_fizz",
                 "guestbook", "cooking/sticky_bun", "cooking/chorus_compote", "cooking/swamp_gumbo", "cooking/lullaby_tea",
-                "cooking/duskbell_risotto", "cooking/candied_duskbells", "cooking/mulled_duskbell", "cooking/midnight_platter")) {
+                "cooking/duskbell_risotto", "cooking/candied_duskbells", "cooking/mulled_duskbell", "cooking/nightcap", "cooking/ember_toddy",
+                "cooking/pumpkin_steamer", "cooking/midnight_platter")) {
             var recipe = recipes.byKey(HostsDelight.id(id)).orElseThrow(() -> new GameTestAssertException("no recipe " + id));
             Item result = recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem();
             helper.assertTrue(result != Items.AIR, "empty result for " + id);
             recipe.value().getIngredients().stream().filter(ingredient -> !ingredient.isEmpty() || ingredient.getItems().length > 0).forEach(ingredient ->
                     helper.assertTrue(ingredient.getItems().length > 0 && !ingredient.getItems()[0].is(Items.BARRIER), "an ingredient of " + id + " matches nothing"));
+            if (recipe.value() instanceof CookingPotRecipe cooking) {
+                helper.assertTrue(ItemStack.isSameItem(cooking.getOutputContainer(), Platform.INSTANCE.craftingRemainder(new ItemStack(result))), id + " is served in " + cooking.getOutputContainer());
+            }
         }
         helper.succeed();
     }

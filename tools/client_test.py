@@ -53,8 +53,10 @@ EFFECTS = {
     "leftover_hash": "nourishment", "moonmilk_chowder": "night_vision", "blazing_chili": "fire_resistance", "gunpowder_fizz": "haste",
     "sticky_bun": "speed", "chorus_compote": "jump_boost", "swamp_gumbo": "water_breathing", "lullaby_tea": "slow_falling",
     "duskbell_risotto": "regeneration", "candied_duskbells": "absorption", "mulled_duskbell": "invisibility", "midnight_platter": "nourishment",
+    "nightcap": "resistance", "ember_toddy": "strength", "pumpkin_steamer": "comfort",
 }
-DRINKS = {"gunpowder_fizz", "lullaby_tea", "mulled_duskbell"}
+WARM_DRINKS = ["nightcap", "ember_toddy", "pumpkin_steamer"]  # Since 0.9.0
+DRINKS = {"gunpowder_fizz", "lullaby_tea", "mulled_duskbell", *WARM_DRINKS}
 SNACKS = {"sticky_bun", "candied_duskbells"}
 
 
@@ -176,7 +178,7 @@ class Game:
             self.process = subprocess.Popen(command, cwd=self.project, env=environment, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, start_new_session=True)
             if self.connect(1500):
                 return
-            if not re.search(r"status code (429|5\d\d)|Could not (GET|HEAD)|Connection reset|timed out", self.log.read_text(errors="replace")):
+            if not re.search(r"status code (429|5\d\d)|Could not (GET|HEAD)|Connection reset|timed out|Failed to download", self.log.read_text(errors="replace")):
                 break
             self.report.say("a download failed, trying again in a few minutes")
             time.sleep(150)
@@ -383,6 +385,11 @@ class Test:
 
     def has(self, block):
         return any((self.game.project / "common/src").rglob(f"blockstates/{block}.json"))
+
+    @property
+    def dishes(self):
+        """An older release does not have all of them."""
+        return {dish: effect for dish, effect in EFFECTS.items() if any((self.game.project / "common/src").rglob(f"models/item/{dish}.json"))}
 
     def set_up(self):
         game = self.game
@@ -618,6 +625,34 @@ class Test:
             self.check(f"the {kind} leaves a gift", left and re.search(gift, game.dish(x + place, z)), game.dish(x + place, z))
             game.run("gamemode survival @s")
 
+    def drinks_part(self):
+        """A phantom for every warm drink, and an enderman who finds one of them on the table.
+        This comes before the other dinners: guests who have been here before get the first pick, and some like these drinks too."""
+        game, x, z = self.game, 0, 510
+        if WARM_DRINKS[0] not in self.dishes:
+            return
+        self.clean()
+        self.floor(x, z, 18)
+        self.table_for(x, z, WARM_DRINKS)
+        for i in range(len(WARM_DRINKS)):
+            self.summon("phantom", x - 4 + 4 * i, z + 8, Y + 12)
+        self.ring(x, z)
+        game.run("gamemode creative @s")
+        game.stand(x + 1.5, z - 3.5, look=(x + 1.5, Y + 0.8, z + 1))
+        together = game.until(lambda: len(game.run(f"execute as @e[type={MOD}:seat] run data get entity @s Pos")) >= 2, 90)
+        game.shot("drinks")
+        empty = [drink for i, drink in enumerate(WARM_DRINKS) if game.until(lambda: "glass_bottle" in game.dish(x + i, z), 120)]
+        self.check("phantoms come for every warm drink, and leave the bottles", together and empty == WARM_DRINKS, [game.dish(x + i, z) for i in range(len(WARM_DRINKS))])
+        self.check("nobody was hurt over a drink, and the candles still burn", self.is_lit(x, z))
+
+        self.clean()
+        self.floor(x, z, 18)
+        self.table_for(x, z, ["chorus_compote", "pumpkin_steamer"])
+        self.summon("enderman", x + 1, z + 8)
+        self.ring(x, z)
+        over = game.until(lambda: not self.is_lit(x, z), 90)
+        self.check("a Pumpkin Steamer insults an enderman", over and "chorus_compote" in game.dish(x, z), game.dish(x, z))
+
     def advancements_part(self):
         """What the parts before this one should have earned, and how it looks."""
         game = self.game
@@ -702,7 +737,7 @@ class Test:
         """Every dish of the mod."""
         game = self.game
         self.floor(0, 210, 8)
-        for dish, effect in EFFECTS.items():
+        for dish, effect in self.dishes.items():
             self.clean()
             game.run("effect clear @s", "effect give @s minecraft:hunger 30 250 true")
             food = lambda: int(re.search(r"\d+", game.data("entity @s foodLevel") or "20").group())
@@ -718,8 +753,9 @@ class Test:
             fed = food()
             effects = game.data("entity @s ActiveEffects" if self.game.mc == "1.20.1" else "entity @s active_effects")
             left = "minecraft:glass_bottle" if dish in DRINKS else None if dish in SNACKS else "minecraft:bowl"
-            ids = {"night_vision": 16, "fire_resistance": 12, "haste": 3, "speed": 1, "jump_boost": 8, "water_breathing": 13, "slow_falling": 28, "regeneration": 10, "absorption": 22, "invisibility": 14}
-            right = effect in effects or self.game.mc == "1.20.1" and (f"Id: {ids.get(effect)}," in effects + "," or effect == "nourishment" and "Id: " in effects)
+            ids = {"night_vision": 16, "fire_resistance": 12, "haste": 3, "speed": 1, "jump_boost": 8, "water_breathing": 13, "slow_falling": 28, "regeneration": 10, "absorption": 22, "invisibility": 14,
+                   "resistance": 11, "strength": 5}
+            right = effect in effects or self.game.mc == "1.20.1" and (f"Id: {ids.get(effect)}," in effects + "," or effect in ("nourishment", "comfort") and "Id: " in effects)
             self.check(f"eating {dish}", eaten and fed > hungry and right and (left is None or game.count(left) == 1),
                        f"eaten {eaten}, food {hungry} to {fed}, effects {effects}, {left}")
 
@@ -915,15 +951,15 @@ class Test:
         self.creative_tabs(left, top)
         game.ask("close")
         self.clean()
-        dishes = [*EFFECTS][:9]
-        others = [*[*EFFECTS][9:], "contained_burp", "silk_wrap", "guestbook", "duskbell_seeds", "duskbell"]
+        dishes = [*self.dishes][:9]
+        others = [*[*self.dishes][9:], "contained_burp", "silk_wrap", "guestbook", "duskbell_seeds", "duskbell"]
         game.run(*(f"item replace entity @s hotbar.{slot} with {MOD}:{dish}" for slot, dish in enumerate(dishes)),
                  *(f"item replace entity @s inventory.{slot} with {MOD}:{item}" for slot, item in enumerate(others)))
         time.sleep(0.5)
         self.inventory()
         state = game.state()
         left, top = (state["width"] - 176) / 2, (state["height"] - 166) / 2
-        for y, row in ((150, dishes), (92, others)):
+        for y, row in ((150, dishes), (92, others[:9]), (110, others[9:])):
             for slot, item in enumerate(row):
                 game.mouse(left + 16 + 18 * slot, top + y)
                 game.shot(f"tooltip-{item}")
@@ -1065,7 +1101,7 @@ class Test:
             game.leave()
         game.reopen()
 
-    PARTS = ["woods", "dinner", "regular", "book", "truce", "warden", "kin", "advancements", "eat", "wrap", "arrow", "burp", "duskbell", "hopper", "reload", "config", "items", "old_worlds"]
+    PARTS = ["woods", "drinks", "dinner", "regular", "book", "truce", "warden", "kin", "advancements", "eat", "wrap", "arrow", "burp", "duskbell", "hopper", "reload", "config", "items", "old_worlds"]
 
 
 # ---- Two players on one server ----
