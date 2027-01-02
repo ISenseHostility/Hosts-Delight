@@ -41,7 +41,7 @@
 - **📖 Regulars:** guests who keep coming back get a name and a napkin, leave twice as much, and never turn on you. The Guestbook keeps track.
 - **🤫 Dinner with the Warden:** in the Deep Dark only one guest answers the bell. Keep very, very quiet.
 - **🌙 Duskbells:** a glowing crop that grows only at night, for people who stay up.
-- **🍲 Twelve dishes** for the Cooking Pot, from Leftover Hash to Gunpowder Fizz.
+- **🍲 Fifteen dishes** for the Cooking Pot, from Leftover Hash to Gunpowder Fizz.
 - **🧺 Help in the kitchen:** hoppers and droppers serve food, hoppers take the gifts away, and a comparator tells you what is on the plate.
 - **🏆 Advancements** for a first dinner, a first regular, every kind of guest, and a Warden who heard nothing.
 - **⚙️ Yours to change:** the settings are in a config file, and tastes, gifts and biomes are plain data packs.
@@ -67,12 +67,12 @@
 | Guest | Likes | Insulted by | Leaves |
 | --- | --- | --- | --- |
 | **Zombie**, Husk, Frostbite (26.4) | Stews and hearty meals, Leftover Hash, Duskbell Risotto | Rotten flesh, dog food | Tends the crops near the table until dawn, or leaves a small gift if there are none |
-| **Skeleton**, Stray, Bogged (1.21.1 and newer), Parched (26.x) | Milky food, suspicious stew, Moonmilk Chowder, Duskbell Risotto | Bone broth | 8 arrows carrying the effect of the meal |
-| **Creeper** | Spicy or fizzy food: Blazing Chili, Gunpowder Fizz, apple cider, nether salad | Raw fish (it smells of cats) | A Contained Burp, or 3 from a charged creeper. It clears a 3x3x3 hole and drops every block |
+| **Skeleton**, Stray, Bogged (1.21.1 and newer), Parched (26.x) | Milky food, suspicious stew, Moonmilk Chowder, Duskbell Risotto, Pumpkin Steamer | Bone broth | 8 arrows carrying the effect of the meal |
+| **Creeper** | Spicy or fizzy food: Blazing Chili, Gunpowder Fizz, Ember Toddy, apple cider, nether salad | Raw fish (it smells of cats) | A Contained Burp, or 3 from a charged creeper. It clears a 3x3x3 hole and drops every block |
 | **Spider**, Cave Spider | Sticky sweets: Sticky Bun, Candied Duskbells, honey, cookies, pie slices | Spider eyes | 2 to 4 Silk Wraps |
 | **Enderman** | Fruit and chorus: Chorus Compote, Candied Duskbells, fruit salad, melon juice | Anything with pumpkin | 8 blocks or plants from an overworld biome you have never visited |
 | **Witch** | Anything odd: Swamp Gumbo, Mulled Duskbell, raw duskbells, pufferfish, poisonous potatoes | Milk | Stirs a random potion effect into another dish on the tables, or leaves a potion |
-| **Phantom** | Warm drinks: Lullaby Tea, Mulled Duskbell, hot cocoa | Raw fish | Takes away the insomnia of everyone at the table |
+| **Phantom** | Warm drinks: Lullaby Tea, Nightcap, Ember Toddy, Pumpkin Steamer, Mulled Duskbell, hot cocoa | Raw fish | Takes away the insomnia of everyone at the table |
 | **Warden** | [Five different meals and silence](#warden) | Noise | Echo shards, a sculk catalyst and a rare find |
 
 A **Midnight Platter** suits every one of them. A **Silk Wrap**, crafted with up to 8 of the same meal, lets those meals stack to 64.
@@ -166,6 +166,9 @@ Duskbells grow only at night, under the open sky, and twice as fast at full moon
 | <img src="branding/items/duskbell_risotto.png" width="32"> | Duskbell Risotto | Rice, duskbell, onion, milk | Regeneration |
 | <img src="branding/items/candied_duskbells.png" width="32"> | Candied Duskbells (2) | 2 duskbells, sugar, honey bottle | Absorption |
 | <img src="branding/items/mulled_duskbell.png" width="32"> | Mulled Duskbell | Duskbell, sweet berries, sugar | Invisibility |
+| <img src="branding/items/nightcap.png" width="32"> | Nightcap | Duskbell, cocoa beans, honey bottle | Resistance |
+| <img src="branding/items/ember_toddy.png" width="32"> | Ember Toddy | Blaze powder, sweet berries, honey bottle | Strength |
+| <img src="branding/items/pumpkin_steamer.png" width="32"> | Pumpkin Steamer | Pumpkin slice, milk, sugar | Comfort |
 | <img src="branding/items/midnight_platter.png" width="32"> | Midnight Platter | 2 duskbells, cooked meat, bread, fruit, milk | Long Nourishment |
 
 </details>
