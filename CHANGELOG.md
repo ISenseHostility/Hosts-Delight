@@ -1,3 +1,12 @@
+## 0.9.0
+
+- 🔁 **The server and the players have to update together**, because there are new items.
+- ☕ **Three warm drinks for phantoms**, who only ever liked four things. All of them are made in the Cooking Pot.
+- 🌜 **Nightcap:** duskbell, cocoa beans and honey. It gives Resistance. Besides phantoms, nobody comes for it.
+- 🔥 **Ember Toddy:** blaze powder, sweet berries and honey. It gives Strength. Creepers like the kick too.
+- 🎃 **Pumpkin Steamer:** a pumpkin slice, milk and sugar. It gives Comfort. Skeletons like the milk, but endermen take the pumpkin as an insult.
+- 🍲 **The Cooking Pot no longer crashes the game** when a dish is done, be it one of ours or one of Farmer's Delight itself. (NeoForge 26.1.2)
+
 ## 0.8.0
 
 - 🧺 **Hoppers help with dinner:** point a hopper or a dropper at the side of a Supper Table to serve the food inside, one dish at a time. A hopper under the table takes away the gifts, and leaves the food for your guests.
