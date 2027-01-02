@@ -11,10 +11,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
 /** Pipes and machines of other mods ask the loader for the inventory of a block. */
 public class PipeTests {
+    /** The bowl or bottle that a dish from the Cooking Pot needs, which the two versions of Farmer's Delight call by another name. */
+    static ItemStack servedIn(CookingPotRecipe recipe) {
+        ItemStackTemplate container = recipe.container();
+        return container == null ? ItemStack.EMPTY : container.create();
+    }
+
     private static final BlockPos TABLE = new BlockPos(10, 2, 10);
 
     @GameTest(template = "hostsdelight:arena", batch = "platform")

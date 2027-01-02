@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "farmersdelight:pumpkin_slice",
+    "#c:drinks/milk",
+    "minecraft:sugar"
+  ],
+  "recipe_book_tab": "drinks",
+  "result": {
+    "id": "hostsdelight:pumpkin_steamer"
+  }
+}

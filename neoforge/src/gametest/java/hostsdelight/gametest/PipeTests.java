@@ -12,9 +12,15 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
+import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
 /** Pipes and machines of other mods ask the loader for the inventory of a block. */
 public class PipeTests {
+    /** The bowl or bottle that a dish from the Cooking Pot needs, which the two versions of Farmer's Delight call by another name. */
+    static ItemStack servedIn(CookingPotRecipe recipe) {
+        return recipe.getOutputContainer();
+    }
+
     private static final BlockPos TABLE = new BlockPos(10, 2, 10);
 
     @GameTest(template = "hostsdelight:arena", batch = "platform")

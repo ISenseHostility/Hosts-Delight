@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "hostsdelight:duskbell",
+    "minecraft:cocoa_beans",
+    "minecraft:honey_bottle"
+  ],
+  "recipe_book_tab": "drinks",
+  "result": {
+    "id": "hostsdelight:nightcap"
+  }
+}

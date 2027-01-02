@@ -221,7 +221,7 @@ public class DuskbellTests {
     @GameTest(template = ARENA, batch = DUSKBELLS)
     public static void everyDishHasSomeoneToServeItTo(GameTestHelper helper) {
         List<Item> dishes = ModItems.ALL.stream().<Item>map(Supplier::get).filter(item -> new ItemStack(item).has(DataComponents.FOOD) && item != ModItems.DUSKBELL.get()).toList();
-        helper.assertValueEqual(dishes.size(), 12, "dishes");
+        helper.assertValueEqual(dishes.size(), 15, "dishes");
         for (Item dish : dishes) {
             helper.assertTrue(Arrays.stream(GuestType.values()).anyMatch(type -> type.likes(new ItemStack(dish))), "nobody likes " + dish);
         }

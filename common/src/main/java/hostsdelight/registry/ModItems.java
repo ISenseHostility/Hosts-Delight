@@ -92,6 +92,17 @@ public final class ModItems {
 
     public static final Supplier<SilkWrapItem> SILK_WRAP = register("silk_wrap", SilkWrapItem::new);
 
+    // New items come last, so that a world from before them finds its own items under the same numbers. The creative tab has an order of its own.
+
+    public static final Supplier<Item> NIGHTCAP = registerAfter(MULLED_DUSKBELL, "nightcap", properties ->
+            drink(properties, MobEffects.RESISTANCE, 600));
+
+    public static final Supplier<Item> EMBER_TODDY = registerAfter(NIGHTCAP, "ember_toddy", properties ->
+            drink(properties, MobEffects.STRENGTH, 900));
+
+    public static final Supplier<Item> PUMPKIN_STEAMER = registerAfter(EMBER_TODDY, "pumpkin_steamer", properties ->
+            drink(properties, ModEffects.COMFORT, 3600));
+
     private static FoodProperties.Builder food(int nutrition, float saturation) {
         return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
     }
@@ -124,6 +135,14 @@ public final class ModItems {
     private static <T extends Item> Supplier<T> register(String name, Function<Item.Properties, T> factory) {
         Supplier<T> item = Platform.INSTANCE.register(BuiltInRegistries.ITEM, name, () -> factory.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, HostsDelight.id(name)))));
         ALL.add(item);
+        return item;
+    }
+
+    /** An item that is next to another one in the creative tab. */
+    private static Supplier<Item> registerAfter(Supplier<Item> neighbor, String name, Function<Item.Properties, Item> factory) {
+        Supplier<Item> item = register(name, factory);
+        ALL.remove(item);
+        ALL.add(ALL.indexOf(neighbor) + 1, item);
         return item;
     }
 

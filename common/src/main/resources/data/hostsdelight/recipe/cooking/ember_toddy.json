@@ -1,0 +1,13 @@
+{
+  "type": "farmersdelight:cooking",
+  "experience": 1.0,
+  "ingredients": [
+    "minecraft:blaze_powder",
+    "minecraft:sweet_berries",
+    "minecraft:honey_bottle"
+  ],
+  "recipe_book_tab": "drinks",
+  "result": {
+    "id": "hostsdelight:ember_toddy"
+  }
+}
